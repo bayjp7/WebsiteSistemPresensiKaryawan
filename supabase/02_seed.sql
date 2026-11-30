@@ -9,10 +9,10 @@ INSERT INTO public.system_configs (
   kuota_cuti_default, min_hari_pengajuan_cuti
 ) VALUES (
   1,
-  'Menara Digital Lt. 4 (Jakarta Selatan)',
-  'Gedung Menara Digital Lantai 4, Jl. HR. Rasuna Said, Kuningan, Jakarta Selatan.',
-  -6.218500,
-  106.802400,
+  'Fakultas Ilmu Komputer UPNVJ',
+  'Fakultas Ilmu Komputer, UPN Veteran Jakarta, Jl. RS. Fatmawati Raya, Pondok Labu, Jakarta Selatan.',
+  -6.316082,
+  106.7949605,
   15.0,
   'wfo_ketat',
   '08:00:00',

@@ -13,9 +13,16 @@ export class ApiError extends Error {
 export class ApiClient {
   #baseUrl;
   #tokenKey = 'attendify_jwt_token';
+  #userKey = 'attendify_user_profile';
 
-  constructor(baseUrl = 'http://localhost:4000/api') {
+  constructor(baseUrl = ApiClient.resolveBaseUrl()) {
     this.#baseUrl = baseUrl;
+  }
+
+  static resolveBaseUrl() {
+    if (window.ATTENDIFY_API_URL) return window.ATTENDIFY_API_URL;
+    const host = window.location.hostname || 'localhost';
+    return `http://${host}:4000/api`;
   }
 
   get token() {
@@ -27,6 +34,25 @@ export class ApiClient {
     else localStorage.removeItem(this.#tokenKey);
   }
 
+  get cachedUser() {
+    try {
+      const raw = localStorage.getItem(this.#userKey);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  setUser(user) {
+    if (user) localStorage.setItem(this.#userKey, JSON.stringify(user));
+    else localStorage.removeItem(this.#userKey);
+  }
+
+  clearSession() {
+    this.setToken(null);
+    this.setUser(null);
+  }
+
   async request(endpoint, options = {}) {
     const headers = {
       'Content-Type': 'application/json',
@@ -36,13 +62,25 @@ export class ApiClient {
       headers.Authorization = `Bearer ${this.token}`;
     }
 
-    const response = await fetch(`${this.#baseUrl}${endpoint}`, {
-      ...options,
-      headers
-    });
+    let response;
+    try {
+      response = await fetch(`${this.#baseUrl}${endpoint}`, {
+        ...options,
+        headers
+      });
+    } catch {
+      throw new ApiError(
+        'Tidak dapat terhubung ke server backend (http://localhost:4000). Pastikan server backend sudah dijalankan.',
+        0,
+        'NETWORK_ERROR'
+      );
+    }
 
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (response.status === 401 && endpoint !== '/auth/login') {
+        this.clearSession();
+      }
       throw new ApiError(
         payload?.error?.message || 'Permintaan gagal diproses.',
         response.status,
@@ -62,6 +100,10 @@ export class ApiClient {
 
   put(endpoint, body) {
     return this.request(endpoint, { method: 'PUT', body: JSON.stringify(body) });
+  }
+
+  patch(endpoint, body) {
+    return this.request(endpoint, { method: 'PATCH', body: JSON.stringify(body) });
   }
 
   delete(endpoint) {

@@ -86,10 +86,10 @@ ALTER TABLE public.divisions
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.system_configs (
   id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),  -- Singleton row configuration
-  nama_lokasi VARCHAR(150) NOT NULL DEFAULT 'Menara Digital Lt. 4 (Jakarta Selatan)',
-  alamat_lengkap TEXT NOT NULL DEFAULT 'Gedung Menara Digital Lantai 4, Jl. HR. Rasuna Said, Kuningan, Jakarta Selatan',
-  kantor_lat DOUBLE PRECISION NOT NULL DEFAULT -6.218500,
-  kantor_lng DOUBLE PRECISION NOT NULL DEFAULT 106.802400,
+  nama_lokasi VARCHAR(150) NOT NULL DEFAULT 'Fakultas Ilmu Komputer UPNVJ',
+  alamat_lengkap TEXT NOT NULL DEFAULT 'Fakultas Ilmu Komputer, UPN Veteran Jakarta, Jl. RS. Fatmawati Raya, Pondok Labu, Jakarta Selatan',
+  kantor_lat DOUBLE PRECISION NOT NULL DEFAULT -6.316082,
+  kantor_lng DOUBLE PRECISION NOT NULL DEFAULT 106.7949605,
   radius_meter DOUBLE PRECISION NOT NULL DEFAULT 15.0 CHECK (radius_meter > 0),
   kebijakan_geofence attendance_policy_enum NOT NULL DEFAULT 'wfo_ketat',
   jam_masuk TIME NOT NULL DEFAULT '08:00:00',
@@ -249,3 +249,12 @@ CREATE POLICY "Employees read own profile or HRD reads all"
       WHERE me.auth_user_id = auth.uid() AND me.role = 'hrd'
     )
   );
+
+-- ----------------------------------------------------------------------------
+-- 10. SCHEMA & TABLE GRANTS (Memastikan service_role & authenticated dapat akses)
+-- ----------------------------------------------------------------------------
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;

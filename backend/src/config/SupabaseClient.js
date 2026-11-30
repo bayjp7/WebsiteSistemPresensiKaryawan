@@ -15,9 +15,10 @@ export class SupabaseConnection {
       return SupabaseConnection.#instance;
     }
 
-    const url = process.env.SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const anonKey = process.env.SUPABASE_ANON_KEY;
+    const rawUrl = process.env.SUPABASE_URL;
+    const url = rawUrl ? rawUrl.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '') : '';
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    const anonKey = process.env.SUPABASE_ANON_KEY?.trim();
 
     if (!url || !serviceKey) {
       throw new ValidasiInputError(
