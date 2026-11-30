@@ -129,15 +129,6 @@ python -m http.server 5500 --directory frontend
 
 ---
 
-## Kredensial Akun untuk Pengujian
-
-| Peran | NIP | Email | Kata Sandi | Portal Akses |
-| :--- | :--- | :--- | :--- | :--- |
-| **Karyawan** | `2510511163` | `rafiansyah@attendify.id` | `password123` | Portal Karyawan |
-| **Admin HRD** | `1988041201` | `sinta.hrd@attendify.id` | `password123` | Panel Admin HRD |
-
----
-
 ## Roadmap Pengembangan (Alur Branch Git)
 
 Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendify** selesai penuh dan siap presentasi/penilaian UAS:
