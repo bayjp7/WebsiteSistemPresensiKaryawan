@@ -140,10 +140,29 @@ python -m http.server 5500 --directory frontend
 
 ## Roadmap Pengembangan (Alur Branch Git)
 
-| No | Nama Branch | Deskripsi & Ruang Lingkup | Status |
+Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendify** selesai penuh dan siap presentasi/penilaian UAS:
+
+| No | Nama Branch | Fokus Pengerjaan & Ruang Lingkup | Status |
 | :---: | :--- | :--- | :---: |
-| 1 | `feat/langkah-1-fondasi` | DDL Schema Supabase, Relasi OOP, Class Diagram, dan Scaffold Proyek | Selesai |
-| 2 | `feat/fullstack1.0-presensi-gps` | Backend REST API OOP, UI Figma 1:1, Presensi Real GPS 3 Mode (WFO/Hybrid/WFH), dan Integrasi Konfirmasi HRD | **Selesai (Aktif)** |
-| 3 | `feat/biometric-face-recognition` | Integrasi verifikasi wajah biometrik / swafoto saat presensi masuk & keluar | Mendatang |
-| 4 | `feat/reporting-analytics-export` | Ekspor rekapitulasi presensi (Excel / PDF), analitik ketepatan waktu, dan audit log | Mendatang |
-| 5 | `release/v1.0-final` | Penggabungan akhir ke `main`, dokumentasi final UAS PBO, dan penyusunan laporan | Rencana Final |
+| **0** | `main` | Branch utama produksi / rilis stabil final | Aktif |
+| **1** | `feat/langkah-1-fondasi` | DDL Schema Supabase, Relasi OOP, Class Diagram, dan Scaffold Proyek | Selesai |
+| **2** | `feat/fullstack1.0-presensi-gps` | Backend REST API OOP, UI Figma 1:1 (Login), Presensi Real GPS 3 Mode (WFO/Hybrid/WFH), Koordinat FIK UPNVJ, Integrasi Konfirmasi HRD | **Selesai (Aktif)** |
+| **3** | `style/figma-ui-polishing` | Menyamakan seluruh 15 layar (Dashboard Karyawan, Riwayat, Cuti/SKD, Koreksi, Monitoring HRD, Data Karyawan, Approval, Divisi, Rekap, Pengaturan) agar **persis 1:1 dengan desain Figma** seperti halaman Login. | Mendatang |
+| **4** | `feat/peta-geofence-interaktif` | Menambahkan visualisasi peta interaktif (Leaflet / OpenStreetMap) yang menampilkan lingkaran radius kantor **Fakultas Ilmu Komputer UPNVJ** dan titik lokasi GPS perangkat karyawan secara realtime. | Mendatang |
+| **5** | `feat/biometric-face-recognition` | Integrasi verifikasi wajah biometrik / swafoto (*selfie attendance*) saat presensi masuk & keluar. | Mendatang |
+| **6** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Ubah Kata Sandi / Lupa Kata Sandi**, serta penyempurnaan keamanan sesi & validasi role. | Mendatang |
+| **7** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (kop resmi & format cetak PDF rapi, ekspor Excel/CSV siap payroll) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | Mendatang |
+| **8** | `test/integrasi-dan-dokumentasi` | Penambahan automated test untuk seluruh endpoint & skenario PBO, pemutakhiran `README.md` & `CLASS_DIAGRAM.md` sesuai kode final, serta dokumentasi panduan demo UAS. | Mendatang |
+| **9** | `chore/deploy-production` | *(Opsional)* Setup deployment online (Frontend di Vercel/Netlify + Backend di Render/Railway + Supabase Cloud) jika aplikasi ingin diakses via tautan publik. | Mendatang |
+| **Final** | `release/v1.0-final` *(Merge ke `main`)* | Menggabungkan seluruh branch yang telah diuji melalui **Pull Request (PR)** di GitHub ke branch `main` sebagai rilis final (`v1.0.0`). | Rencana Final |
+
+---
+
+### Tips Alur Kolaborasi Kelompok di GitHub
+- Setiap kali ingin mengerjakan fitur baru, buat branch baru berpijak dari branch terakhir yang stabil:
+  ```bash
+  git checkout feat/fullstack1.0-presensi-gps
+  git checkout -b <nama-branch-baru>
+  ```
+- **Pembagian Tugas Tim**: Branch urutan 3 sampai 7 dapat dibagi antar-anggota kelompok (misalnya anggota A mengerjakan `style/figma-ui-polishing`, anggota B mengerjakan `feat/peta-geofence-interaktif`, anggota C mengerjakan `feat/auth-supabase-akun`).
+- Setelah selesai, push branch masing-masing ke GitHub dan buat **Pull Request (PR)** ke `main` agar rekam jejak kontribusi setiap anggota tercatat transparan di GitHub.
