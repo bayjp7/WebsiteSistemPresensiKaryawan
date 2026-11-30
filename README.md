@@ -158,11 +158,29 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 
 ---
 
-### Tips Alur Kolaborasi Kelompok di GitHub
-- Setiap kali ingin mengerjakan fitur baru, buat branch baru berpijak dari branch terakhir yang stabil:
-  ```bash
-  git checkout feat/fullstack1.0-presensi-gps
-  git checkout -b <nama-branch-baru>
-  ```
-- **Pembagian Tugas Tim**: Branch urutan 3 sampai 7 dapat dibagi antar-anggota kelompok (misalnya anggota A mengerjakan `style/figma-ui-polishing`, anggota B mengerjakan `feat/peta-geofence-interaktif`, anggota C mengerjakan `feat/auth-supabase-akun`).
-- Setelah selesai, push branch masing-masing ke GitHub dan buat **Pull Request (PR)** ke `main` agar rekam jejak kontribusi setiap anggota tercatat transparan di GitHub.
+### Alur Kolaborasi Kelompok di GitHub
+
+Meskipun di dalam repositori terdapat 4 *collaborator*, kelompok memutuskan proses pengembangan dan penulisan kode dilakukan secara terpusat pada satu perangkat (*device* milik Bayu Aji Prakoso) melalui repositori GitHub [`bayjp7/WebsiteSistemPresensiKaryawan`](https://github.com/bayjp7/WebsiteSistemPresensiKaryawan).
+
+Untuk menjaga kerapian riwayat *commit* dan kontribusi tugas UAS, pengerjaan fitur tetap dipisah ke dalam *branch* masing-masing sesuai pembagian tanggung jawab anggota kelompok berikut:
+
+| Anggota Kelompok | NIM | Alokasi Nomor Fitur / Branch | Fokus Tanggung Jawab |
+| :--- | :---: | :---: | :--- |
+| **Bayu Aji Prakoso** | `2510511140` | **3, 5, & Final** | • `style/figma-ui-polishing`<br>• `feat/biometric-face-recognition`<br>• `release/v1.0-final` *(Merge ke `main` & rilis UAS)* |
+| **Rafiansyah Salim Achmad** | `2510511157` | **2, 4, & 6** | • `feat/fullstack1.0-presensi-gps`<br>• `feat/peta-geofence-interaktif`<br>• `feat/auth-supabase-akun` |
+| **Muhammad Ainul Rafi** | `2510511147` | **1 & 7** | • `feat/langkah-1-fondasi`<br>• `feat/laporan-pdf-dan-lampiran` |
+| **Rafli Alkautsar** | `2510511152` | **8 & 9** | • `test/integrasi-dan-dokumentasi`<br>• `chore/deploy-production` *(Opsional)* |
+
+#### Alur Kerja Pembuatan Branch di Perangkat:
+1. Sebelum mengerjakan fitur baru, pastikan berada di branch stabil terakhir lalu buat branch baru sesuai alokasi fitur:
+   ```bash
+   git checkout feat/fullstack1.0-presensi-gps
+   git checkout -b <nama-branch-fitur>
+   ```
+2. Setelah fitur selesai dan diuji, commit perubahan dan push branch ke GitHub:
+   ```bash
+   git add .
+   git commit -m "feat/style/test: pesan commit fitur"
+   git push -u origin <nama-branch-fitur>
+   ```
+3. Lakukan penggabungan berkala melalui *Pull Request (PR)* di GitHub menuju branch `main`.
