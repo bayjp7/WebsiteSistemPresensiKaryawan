@@ -24,17 +24,17 @@ export class AttendifyApp {
   #user = null;
 
   static ROUTE_META = {
-    '/dashboard': ['Presensi Mandiri GPS', 'Clock-In / Clock-Out Geofencing — Fakultas Ilmu Komputer UPNVJ'],
-    '/history': ['Riwayat Log Presensi', 'Catatan kehadiran pribadi & detail koordinat sesi'],
-    '/leaves': ['Pengajuan Cuti & Izin SKD', 'Cuti tahunan H-3, izin sakit lampiran SKD, dan izin khusus'],
-    '/correction': ['Koreksi Presensi & Lembur', 'Pengajuan perbaikan jam aktual dan klaim jam lembur'],
-    '/hrd/monitoring': ['Dashboard Monitoring HRD', 'Live stream presensi karyawan & verifikasi koordinat HRD'],
-    '/hrd/employees': ['Manajemen Data Karyawan', 'Direktori karyawan, divisi, tipe ikatan, dan kuota cuti'],
-    '/hrd/approvals': ['Pusat Approval HRD', 'Persetujuan cuti tahunan, izin sakit SKD, dan koreksi presensi'],
-    '/hrd/divisions': ['Manajemen Divisi & Kapasitas', 'Okupansi kursi per divisi & Head of Department'],
-    '/hrd/reports': ['Rekapitulasi & Ekspor Laporan', 'Ringkasan kehadiran bulanan, ekspor Excel (CSV) & PDF'],
-    '/hrd/settings': ['Pengaturan Sistem & Geofence', 'Titik koordinat kantor, radius meter, dan jam kerja'],
-    '/profile': ['Profil Akun & Hak Akses', 'Informasi identitas dan hak akses RBAC polimorfik']
+    '/dashboard': ['DASHBOARD PRESENSI KARYAWAN', 'Sistem presensi mandiri harian berbasis validasi lokasi GPS & riwayat jam kerja.'],
+    '/history': ['RIWAYAT PRESENSI MANDIRI', 'Catatan kehadiran pribadi tervalidasi sensor GPS dan tercatat otomatis ke database Supabase.'],
+    '/leaves': ['FORM PENGAJUAN IZIN & CUTI MANDIRI', 'Ajukan permohonan ketidakhadiran resmi, cuti tahunan, atau izin sakit dengan surat keterangan dokter.'],
+    '/correction': ['PROFIL AKUN & KOREKSI PRESENSI MANDIRI', 'Kelola profil pegawai, ajukan koreksi jam presensi (lupa clock-out / dinas luar), serta klaim jam lembur.'],
+    '/hrd/monitoring': ['PANEL MONITORING PRESENSI HRD', 'Pemantauan kehadiran real-time seluruh karyawan, validasi radius GPS kantor, dan anomali keterlambatan.'],
+    '/hrd/employees': ['MANAJEMEN DATA KARYAWAN', 'Kelola data induk karyawan, penempatan divisi, dan hak akses akun sistem presensi.'],
+    '/hrd/approvals': ['PERSETUJUAN IZIN & CUTI', 'Tinjau dan proses permohonan ketidakhadiran, surat sakit dokter (SKD), dan cuti tahunan karyawan.'],
+    '/hrd/divisions': ['MANAJEMEN DATA DIVISI & DEPARTEMEN', 'Kelola struktur divisi organisasi, alokasi kapasitas kuota staf, dan kepala departemen.'],
+    '/hrd/reports': ['REKAPITULASI & EKSPOR LAPORAN PRESENSI', 'Laporan rekapitulasi kehadiran resmi karyawan terpusat dengan opsi ekspor PDF dan spreadsheet Excel.'],
+    '/hrd/settings': ['PENGATURAN SISTEM, GEOFENCE & ATURAN CUTI', 'Konfigurasi titik koordinat kantor pusat, radius toleransi WFO, jam kerja shift, dan aturan kuota cuti tahunan.'],
+    '/profile': ['PROFIL AKUN & HAK AKSES', 'Informasi identitas pegawai, penempatan divisi, dan hak akses RBAC sistem Attendify.']
   };
 
   constructor() {
@@ -110,7 +110,12 @@ export class AttendifyApp {
   }
 
   #createPage(route) {
-    const deps = { api: this.#api, modal: this.#modal, user: this.#user };
+    const deps = {
+      api: this.#api,
+      modal: this.#modal,
+      user: this.#user,
+      navigate: (nextRoute) => this.navigate(nextRoute)
+    };
     switch (route) {
       case '/dashboard':
         return new EmployeeDashboardPage('#page-content', deps);

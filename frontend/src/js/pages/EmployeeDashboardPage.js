@@ -3,13 +3,14 @@ import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
 /**
- * Layar 02 - Dashboard & Presensi Mandiri Karyawan.
+ * Layar 02 & 02B - Dashboard & Presensi Mandiri Karyawan (Figma 1:1).
  * 3 Mode sinkron otomatis dari Panel HRD: WFO, Hybrid, WFH.
  * Sumber koordinat murni dari GPS perangkat saat ini berada.
  */
 export class EmployeeDashboardPage extends BaseComponent {
   #api;
   #user;
+  #navigate;
   #focusHandler = null;
   #state = {
     activeMode: 'wfo', // 'wfo' | 'hybrid' | 'wfh' (otomatis dari HRD)
@@ -28,10 +29,11 @@ export class EmployeeDashboardPage extends BaseComponent {
     }
   };
 
-  constructor(selector, { api, user }) {
+  constructor(selector, { api, user, navigate }) {
     super(selector);
     this.#api = api;
     this.#user = user;
+    this.#navigate = navigate;
   }
 
   async loadAndMount({ fetchGps = true } = {}) {
@@ -170,7 +172,7 @@ export class EmployeeDashboardPage extends BaseComponent {
           ? 'Pengajuan izin Hybrid Anda masih menunggu konfirmasi HRD. Presensi di luar kantor belum dapat diterima.'
           : hybridPermission?.status === 'ditolak'
             ? 'Pengajuan izin Hybrid hari ini ditolak HRD. Presensi di luar kantor tidak dapat diterima.'
-            : 'Anda di luar radius kantor pada mode Hybrid. Ajukan izin Dinas Luar / WFH dan tunggu konfirmasi HRD terlebih dahulu.';
+            : 'Anda di luar radius kantor pada mode Hybrid. Ajukan izin Dinas Luar / Di Rumah dan tunggu konfirmasi HRD terlebih dahulu.';
       return { jarak, batas, dalamRadius: false, canSubmit: false, reason: pendingText };
     }
 
@@ -192,13 +194,13 @@ export class EmployeeDashboardPage extends BaseComponent {
 
     if (perm?.status === 'disetujui') {
       return `
-        <div class="card-elevated" style="border-color:rgba(195,245,60,0.4);background:rgba(195,245,60,0.06);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <strong style="color:var(--brand-primary-lime);font-size:13px;">Izin Mode Hybrid Hari Ini Dikonfirmasi HRD</strong>
+        <div class="card-elevated" style="border-color:rgba(195,245,60,0.4);background:rgba(195,245,60,0.06);padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            <strong style="color:var(--brand-primary-lime);font-size:12.5px;">Izin Hybrid Dikonfirmasi HRD</strong>
             ${Formatters.statusBadge(perm.jam_aktual || 'HYBRID_DINAS')}
           </div>
-          <p style="font-size:12px;color:var(--text-secondary);">
-            ${Formatters.escapeHtml(perm.alasan)} — Catatan HRD: <em>${Formatters.escapeHtml(perm.catatan_approval || 'Disetujui')}</em>
+          <p style="font-size:11.5px;color:var(--text-secondary);">
+            ${Formatters.escapeHtml(perm.alasan)} — <em>${Formatters.escapeHtml(perm.catatan_approval || 'Disetujui')}</em>
           </p>
         </div>
       `;
@@ -206,13 +208,13 @@ export class EmployeeDashboardPage extends BaseComponent {
 
     if (perm?.status === 'menunggu') {
       return `
-        <div class="card-elevated" style="border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.08);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <strong style="color:var(--status-warning-amber);font-size:13px;">Menunggu Konfirmasi HRD (Mode Hybrid)</strong>
+        <div class="card-elevated" style="border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.08);padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            <strong style="color:var(--status-warning-amber);font-size:12.5px;">Menunggu Konfirmasi HRD</strong>
             ${Formatters.statusBadge(perm.jam_aktual || 'HYBRID_DINAS')}
           </div>
-          <p style="font-size:12px;color:var(--text-secondary);">
-            Permohonan Anda (${Formatters.escapeHtml(perm.alasan)}) belum dikonfirmasi HRD. Presensi GPS di luar wilayah kantor belum dapat diterima sampai HRD menyetujui.
+          <p style="font-size:11.5px;color:var(--text-secondary);">
+            Permohonan (${Formatters.escapeHtml(perm.alasan)}) belum dikonfirmasi HRD. Presensi GPS di luar kantor belum dapat diterima.
           </p>
         </div>
       `;
@@ -222,52 +224,134 @@ export class EmployeeDashboardPage extends BaseComponent {
     const isKantor = choice === 'HYBRID_KANTOR';
 
     return `
-      <div class="card-elevated" style="border-color:rgba(56,189,248,0.35);">
-        <div style="margin-bottom:10px;">
-          <strong style="font-size:13px;color:var(--status-info-sky);">Pilihan Lokasi Mode Hybrid (Di Kantor / Dinas Luar / Di Rumah)</strong>
-          <p style="font-size:12px;color:var(--text-secondary);margin-top:2px;">
+      <div class="card-elevated" style="border-color:rgba(56,189,248,0.35);padding:12px;">
+        <div style="margin-bottom:8px;">
+          <strong style="font-size:12px;color:var(--status-info-sky);">Pilihan Lokasi Mode Hybrid</strong>
+          <p style="font-size:11px;color:var(--text-secondary);margin-top:2px;">
             ${
               perm?.status === 'ditolak'
-                ? `Pengajuan luar kantor sebelumnya ditolak HRD (${Formatters.escapeHtml(perm.catatan_approval || '-')}). Pilih lokasi kerja hari ini:`
-                : 'Pilih lokasi kerja Hybrid Anda: di kantor langsung bisa presensi dalam radius, sedangkan Dinas Luar / Di Rumah wajib dikonfirmasi HRD terlebih dahulu.'
+                ? `Pengajuan luar kantor sebelumnya ditolak HRD (${Formatters.escapeHtml(perm.catatan_approval || '-')}). Pilih lokasi hari ini:`
+                : 'Di Kantor langsung bisa presensi; Dinas Luar / Di Rumah wajib konfirmasi HRD.'
             }
           </p>
         </div>
 
-        <div class="grid-3" style="gap:8px;margin-bottom:12px;">
-          <button type="button" class="portal-option hyb-choice-btn ${choice === 'HYBRID_KANTOR' ? 'active' : ''}" data-choice="HYBRID_KANTOR" style="padding:10px 12px;">
-            <div class="portal-option-title"><span class="portal-radio-dot"></span><span>Di Kantor</span></div>
-            <div class="portal-option-sub">WFO dalam radius kantor</div>
+        <div class="grid-3" style="gap:6px;margin-bottom:10px;">
+          <button type="button" class="portal-option hyb-choice-btn ${choice === 'HYBRID_KANTOR' ? 'active' : ''}" data-choice="HYBRID_KANTOR" style="padding:8px 9px;">
+            <div class="portal-option-title" style="font-size:11.5px;"><span class="portal-radio-dot"></span><span>Di Kantor</span></div>
+            <div class="portal-option-sub" style="font-size:10px;">Radius kantor</div>
           </button>
-          <button type="button" class="portal-option hyb-choice-btn ${choice === 'HYBRID_DINAS' ? 'active' : ''}" data-choice="HYBRID_DINAS" style="padding:10px 12px;">
-            <div class="portal-option-title"><span class="portal-radio-dot"></span><span>Dinas Luar</span></div>
-            <div class="portal-option-sub">Wajib konfirmasi HRD</div>
+          <button type="button" class="portal-option hyb-choice-btn ${choice === 'HYBRID_DINAS' ? 'active' : ''}" data-choice="HYBRID_DINAS" style="padding:8px 9px;">
+            <div class="portal-option-title" style="font-size:11.5px;"><span class="portal-radio-dot"></span><span>Dinas Luar</span></div>
+            <div class="portal-option-sub" style="font-size:10px;">Izin HRD</div>
           </button>
-          <button type="button" class="portal-option hyb-choice-btn ${choice === 'HYBRID_WFH' ? 'active' : ''}" data-choice="HYBRID_WFH" style="padding:10px 12px;">
-            <div class="portal-option-title"><span class="portal-radio-dot"></span><span>Di Rumah</span></div>
-            <div class="portal-option-sub">WFH wajib konfirmasi HRD</div>
+          <button type="button" class="portal-option hyb-choice-btn ${choice === 'HYBRID_WFH' ? 'active' : ''}" data-choice="HYBRID_WFH" style="padding:8px 9px;">
+            <div class="portal-option-title" style="font-size:11.5px;"><span class="portal-radio-dot"></span><span>Di Rumah</span></div>
+            <div class="portal-option-sub" style="font-size:10px;">Izin HRD</div>
           </button>
         </div>
 
         ${
           isKantor
             ? `
-          <div style="font-size:12px;color:var(--brand-primary-lime);background:rgba(195,245,60,0.06);border:1px solid rgba(195,245,60,0.25);padding:10px 12px;border-radius:10px;">
-            Mode <strong>Hybrid — Di Kantor</strong>: Anda dapat langsung menekan <strong>Clock-In</strong> menggunakan GPS perangkat saat berada di dalam radius kantor tanpa perlu menunggu konfirmasi HRD.
+          <div style="font-size:11.5px;color:var(--brand-primary-lime);background:rgba(195,245,60,0.06);border:1px solid rgba(195,245,60,0.25);padding:8px 10px;border-radius:8px;">
+            <strong>Hybrid — Di Kantor:</strong> Langsung tekan Clock-In saat berada di dalam radius kantor tanpa menunggu konfirmasi HRD.
           </div>
         `
             : `
-          <form id="hybrid-req-form" class="form-grid" style="gap:10px;">
+          <form id="hybrid-req-form" class="form-grid" style="gap:8px;">
             <input type="hidden" id="hyb-tipe" value="${Formatters.escapeHtml(choice)}" />
-            <input id="hyb-alasan" class="form-control" placeholder="${choice === 'HYBRID_WFH' ? 'Alasan bekerja dari rumah hari ini...' : 'Lokasi & keperluan dinas luar hari ini...'}" required />
+            <input id="hyb-alasan" class="form-control" style="padding:8px 10px;font-size:12px;" placeholder="${choice === 'HYBRID_WFH' ? 'Alasan bekerja dari rumah hari ini...' : 'Lokasi & keperluan dinas luar hari ini...'}" required />
             <button type="submit" class="btn-secondary btn-sm" id="btn-submit-hybrid" style="justify-self:start;">
-              Ajukan Konfirmasi ${choice === 'HYBRID_WFH' ? 'Di Rumah (WFH)' : 'Dinas Luar'} ke HRD
+              Ajukan Konfirmasi ${choice === 'HYBRID_WFH' ? 'Di Rumah' : 'Dinas Luar'} ke HRD
             </button>
           </form>
         `
         }
       </div>
     `;
+  }
+
+  #renderRadarVisual(evalGeo, config, gps) {
+    const initials = Formatters.initials(this.#user?.nama || 'RS');
+    const ratio = evalGeo.jarak !== null ? Math.min(1.45, evalGeo.jarak / Math.max(1, evalGeo.batas)) : 0.45;
+    const clampedPx = Math.min(72, Math.max(14, ratio * 52));
+    const userX = 160 + clampedPx * 0.72;
+    const userY = 92 - clampedPx * 0.58;
+    const isZoneOk = evalGeo.canSubmit;
+    const jarakLabel = evalGeo.jarak !== null ? `${evalGeo.jarak.toFixed(0)}m` : '—';
+    const latText = gps.status === 'ready' ? gps.lat.toFixed(4) : Number(config?.kantor_lat ?? -6.316082).toFixed(4);
+    const lngText = gps.status === 'ready' ? gps.lng.toFixed(4) : Number(config?.kantor_lng ?? 106.7949605).toFixed(4);
+
+    return `
+      <section class="card" style="padding:18px;">
+        <div class="card-header" style="margin-bottom:12px;">
+          <span class="kpi-label" style="font-size:11.5px;color:var(--text-secondary);">RADAR VALIDASI GEOFENCING GPS</span>
+          <button type="button" class="btn-secondary btn-sm" id="btn-gps-real" style="padding:4px 10px;font-size:11px;" ${gps.status === 'loading' ? 'disabled' : ''}>
+            ${gps.status === 'loading' ? 'Mendeteksi...' : '↻ Deteksi GPS'}
+          </button>
+        </div>
+
+        <div class="radar-canvas-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;position:relative;z-index:2;">
+            <span class="badge badge-muted" style="font-size:10px;background:#12161E;">
+              <span style="width:6px;height:6px;border-radius:50%;background:var(--brand-primary-lime);display:inline-block;"></span>
+              MODE: ${this.#state.activeMode.toUpperCase()}
+            </span>
+            <span class="badge ${isZoneOk ? 'badge-lime' : 'badge-red'}" style="font-size:10px;">
+              ${isZoneOk ? `IN-ZONE (≤ ${evalGeo.batas}m)` : `OUT-OF-ZONE (${jarakLabel})`}
+            </span>
+          </div>
+
+          <svg viewBox="0 0 320 184" width="100%" height="168" style="display:block;">
+            <defs>
+              <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#C3F53C" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#C3F53C" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="160" cy="92" r="68" fill="url(#radarGlow)" />
+            <circle cx="160" cy="92" r="64" fill="none" stroke="rgba(195,245,60,0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <circle cx="160" cy="92" r="42" fill="none" stroke="rgba(195,245,60,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
+            <circle cx="160" cy="92" r="20" fill="none" stroke="rgba(195,245,60,0.2)" stroke-width="1"/>
+            <line x1="160" y1="92" x2="${userX.toFixed(1)}" y2="${userY.toFixed(1)}" stroke="${isZoneOk ? '#C3F53C' : '#EF4444'}" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <text x="160" y="22" fill="#C3F53C" font-size="9" font-weight="600" text-anchor="middle">${evalGeo.batas}m Batas WFO</text>
+            <circle cx="160" cy="92" r="5" fill="#C3F53C"/>
+            <circle cx="160" cy="92" r="10" fill="rgba(195,245,60,0.2)"/>
+            <rect x="78" y="99" width="76" height="20" rx="5" fill="#131822" stroke="#252E3D"/>
+            <text x="116" y="112" fill="#CBD5E1" font-size="8.5" text-anchor="middle">FIK UPNVJ</text>
+
+            <circle cx="${userX.toFixed(1)}" cy="${userY.toFixed(1)}" r="10" fill="${isZoneOk ? 'rgba(56,189,248,0.22)' : 'rgba(239,68,68,0.25)'}"/>
+            <circle cx="${userX.toFixed(1)}" cy="${userY.toFixed(1)}" r="4.5" fill="${isZoneOk ? '#38BDF8' : '#EF4444'}"/>
+            <rect x="${Math.min(220, userX + 8).toFixed(1)}" y="${Math.max(26, userY - 11).toFixed(1)}" width="92" height="20" rx="5" fill="#101B29" stroke="${isZoneOk ? '#38BDF8' : '#EF4444'}"/>
+            <text x="${Math.min(266, userX + 54).toFixed(1)}" y="${Math.max(39, userY + 2).toFixed(1)}" fill="${isZoneOk ? '#38BDF8' : '#FCA5A5'}" font-size="8.5" font-weight="600" text-anchor="middle">Anda (${initials} • ${jarakLabel})</text>
+          </svg>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
+            <span class="badge badge-muted" style="font-size:10px;border-radius:6px;">Radius Geofence: ${evalGeo.batas.toFixed(1)}m</span>
+            <span class="badge badge-lime" style="font-size:10px;border-radius:6px;">GPS: ${gps.status === 'ready' ? 'Aktif Perangkat' : 'Mendeteksi...'}</span>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:10px;">
+          <span>Akurasi Sinyal GPS: ${gps.status === 'ready' ? `±${gps.akurasi} Meter` : '—'}</span>
+          <span style="font-variant-numeric:tabular-nums;">Lat: ${latText} | Long: ${lngText}</span>
+        </div>
+      </section>
+    `;
+  }
+
+  #updateTopbarPills(evalGeo, config) {
+    const statusPill = document.querySelector('#topbar-status-pill');
+    const statusText = document.querySelector('#topbar-status-text');
+    if (statusPill && statusText) {
+      statusPill.className = `status-live-pill ${evalGeo.canSubmit ? '' : 'amber'}`;
+      const locName = config?.nama_lokasi || 'FIK UPNVJ';
+      const distStr = evalGeo.jarak !== null ? ` (${evalGeo.jarak.toFixed(0)}m)` : '';
+      statusText.textContent = evalGeo.canSubmit
+        ? `GPS Valid: ${locName}${distStr}`
+        : `Mode ${this.#state.activeMode.toUpperCase()}: ${locName}${distStr}`;
+    }
   }
 
   render() {
@@ -277,167 +361,244 @@ export class EmployeeDashboardPage extends BaseComponent {
     const sudahClockIn = Boolean(today?.clock_in);
     const sudahClockOut = Boolean(today?.clock_out);
 
+    const hadirBulanIni = Math.max(recent.length, 1);
+    const tepatCount = recent.filter((r) => r.status === 'tepat_waktu' || r.status === 'dinas_luar').length;
+    const telatCount = recent.filter((r) => r.status === 'terlambat').length;
+    const hadirPct = Math.min(100, Math.round((hadirBulanIni / Math.max(hadirBulanIni, 22)) * 1000) / 10);
+
     const modes = [
-      { id: 'wfo', title: 'WFO', sub: 'WFO Ketat (Dalam Radius Kantor)' },
-      { id: 'hybrid', title: 'Hybrid', sub: 'Di Kantor, Dinas Luar, atau Di Rumah' },
-      { id: 'wfh', title: 'WFH', sub: 'Bebas Radius (Otomatis dari HRD)' }
+      { id: 'wfo', title: 'WFO', sub: 'Radius kantor' },
+      { id: 'hybrid', title: 'Hybrid', sub: 'Kantor/Dinas/Rumah' },
+      { id: 'wfh', title: 'WFH', sub: 'Bebas radius' }
     ];
 
+    const nowClock = new Date().toLocaleTimeString('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
+
+    const lokasiTitle = config?.nama_lokasi || 'Fakultas Ilmu Komputer UPNVJ';
+    const batasMasuk = config?.batas_tepat_waktu?.slice(0, 5) || '08:15';
+
     return `
-      <div class="grid-4" style="margin-bottom:18px;">
-        <div class="kpi-card">
-          <span class="kpi-label">Status Hari Ini</span>
-          <div>${today ? Formatters.statusBadge(today.status) : '<span class="badge badge-muted">Belum Clock-In</span>'}</div>
-          <span class="kpi-meta">${today?.kode_sesi || 'Belum ada sesi hari ini'}</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Jam Masuk / Pulang</span>
-          <div class="kpi-value" style="font-size:18px;">
-            ${Formatters.formatTime(today?.clock_in)} — ${Formatters.formatTime(today?.clock_out)}
-          </div>
-          <span class="kpi-meta">Batas tepat waktu: ${config?.batas_tepat_waktu?.slice(0, 5) || '08:15'} WIB</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Jarak GPS Perangkat</span>
-          <div class="kpi-value" style="color:${evalGeo.canSubmit ? 'var(--brand-primary-lime)' : 'var(--status-danger-red)'};">
-            ${evalGeo.jarak !== null ? `${evalGeo.jarak.toFixed(1)} m` : '—'}
-          </div>
-          <span class="kpi-meta">Radius kantor: ${evalGeo.batas} m • Mode: ${activeMode.toUpperCase()}</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Sisa Kuota Cuti Tahunan</span>
-          <div class="kpi-value">${sisaCuti} <span style="font-size:14px;color:var(--text-secondary);font-weight:500;">Hari</span></div>
-          <span class="kpi-meta">Terpakai ${this.#user?.kuotaCutiTerpakai ?? 0} dari ${this.#user?.kuotaCutiTahunan ?? 12} hari</span>
-        </div>
-      </div>
+      <div class="figma-dash-grid">
+        <!-- KOLOM KIRI: PRESENSI HARI INI + RADAR GEOFENCING -->
+        <div class="figma-stack">
+          <section class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="kpi-label">PRESENSI HARI INI</span>
+              ${
+                sudahClockIn && !sudahClockOut
+                  ? '<span class="badge badge-lime">● Sesi Kerja Aktif</span>'
+                  : sudahClockOut
+                    ? '<span class="badge badge-sky">✓ Sesi Selesai</span>'
+                    : '<span class="badge badge-amber">● Belum Clock-In</span>'
+              }
+            </div>
 
-      <div class="grid-2" style="margin-bottom:18px;">
-        <section class="geofence-hero">
-          <div class="card-header" style="margin-bottom:0;">
             <div>
-              <h2 class="card-title">Presensi GPS Perangkat</h2>
-              <p class="card-subtitle">${Formatters.escapeHtml(config?.nama_lokasi || 'Fakultas Ilmu Komputer UPNVJ')}</p>
+              <div class="hero-clock-display">
+                <span class="hero-clock-digits" id="hero-live-clock">${nowClock}</span>
+                <span class="hero-clock-tz">WIB</span>
+              </div>
+              <p style="font-size:12px;color:var(--text-secondary);margin-top:4px;">
+                ${
+                  sudahClockIn
+                    ? `Tercatat Masuk: ${Formatters.formatTime(today.clock_in)} • ${Formatters.escapeHtml(today.kode_sesi || 'Aktif')}`
+                    : `Batas masuk tepat waktu: ${batasMasuk} WIB • Mode HRD: ${activeMode.toUpperCase()}`
+                }
+              </p>
             </div>
-            <button type="button" class="btn-secondary btn-sm" id="btn-sync-hrd">Sinkronkan Mode HRD</button>
-          </div>
 
-          <div>
-            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">
-              Mode Presensi Aktif (Otomatis Terintegrasi dari Pengaturan Panel HRD):
+            <!-- 3 MODE PRESENSI SINKRON OTOMATIS DARI HRD (DIPERTAHANKAN) -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:11px;color:var(--text-muted);font-weight:600;">MODE AKTIF PANEL HRD</span>
+                <button type="button" class="forgot-link" id="btn-sync-hrd" style="font-size:11px;">↻ Sinkron HRD</button>
+              </div>
+              <div class="grid-3" style="gap:6px;">
+                ${modes
+                  .map((m) => {
+                    const isActive = activeMode === m.id;
+                    return `
+                      <div class="portal-option ${isActive ? 'active' : ''}" style="padding:8px 9px;cursor:default;opacity:${isActive ? '1' : '0.48'};">
+                        <div class="portal-option-title" style="font-size:11.5px;">
+                          <span class="portal-radio-dot"></span>
+                          <span>${m.title}</span>
+                        </div>
+                        <div class="portal-option-sub" style="font-size:10px;">${m.sub}</div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
             </div>
-            <div class="grid-3" style="gap:10px;">
-              ${modes
-                .map((m) => {
-                  const isActive = activeMode === m.id;
-                  return `
-                  <div
-                    class="portal-option ${isActive ? 'active' : ''}"
-                    style="cursor:default;opacity:${isActive ? '1' : '0.52'};"
-                  >
-                    <div class="portal-option-title">
-                      <span class="portal-radio-dot"></span>
-                      <span>${m.title}</span>
-                    </div>
-                    <div class="portal-option-sub">${m.sub}</div>
+
+            <!-- KOTAK VERIFIKASI LOKASI GPS PERANGKAT -->
+            <div class="card-elevated" style="background:#0D1016;padding:12px 14px;border-color:${evalGeo.canSubmit ? 'rgba(195,245,60,0.3)' : 'rgba(239,68,68,0.35)'};">
+              <div style="display:flex;align-items:flex-start;gap:10px;">
+                <span style="color:${evalGeo.canSubmit ? 'var(--brand-primary-lime)' : 'var(--status-danger-red)'};font-size:15px;line-height:1.2;">📍</span>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:12.5px;font-weight:700;color:${evalGeo.canSubmit ? 'var(--brand-primary-lime)' : '#FCA5A5'};">
+                    ${
+                      sudahClockIn
+                        ? `Presensi Masuk Tervalidasi (${Formatters.escapeHtml(today.kode_sesi || 'Aktif')})`
+                        : evalGeo.canSubmit
+                          ? 'Lokasi Presensi Terverifikasi'
+                          : 'Validasi Lokasi GPS Perangkat'
+                    }
                   </div>
-                `;
-                })
-                .join('')}
-            </div>
-          </div>
-
-          <div class="radar-status">
-            <div class="radar-dot ${evalGeo.canSubmit ? '' : 'danger'}"></div>
-            <div style="flex:1;">
-              <div style="font-weight:600;font-size:13px;">
-                ${
-                  gps.status === 'loading'
-                    ? 'Mendeteksi lokasi GPS perangkat Anda...'
-                    : gps.status === 'error'
-                      ? Formatters.escapeHtml(gps.errorMsg)
-                      : Formatters.escapeHtml(evalGeo.reason)
-                }
-              </div>
-              <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">
-                ${
-                  gps.status === 'ready'
-                    ? `GPS Perangkat Sekarang • Lat ${gps.lat.toFixed(6)}, Lng ${gps.lng.toFixed(6)} (±${gps.akurasi}m) • Pukul ${gps.updatedAt} WIB`
-                    : 'Sumber koordinat: GPS Perangkat Sekarang Berada'
-                }
+                  <div style="font-size:11.5px;color:var(--text-primary);margin-top:3px;">
+                    ${Formatters.escapeHtml(lokasiTitle)} • Jarak: ${evalGeo.jarak !== null ? `${evalGeo.jarak.toFixed(1)}m` : 'Mendeteksi...'}
+                  </div>
+                  <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">
+                    ${
+                      gps.status === 'error'
+                        ? Formatters.escapeHtml(gps.errorMsg)
+                        : Formatters.escapeHtml(evalGeo.reason)
+                    }
+                  </div>
+                </div>
               </div>
             </div>
-            <button type="button" class="btn-secondary btn-sm" id="btn-gps-real" ${gps.status === 'loading' ? 'disabled' : ''}>
-              ${gps.status === 'loading' ? 'Mendeteksi...' : 'Deteksi Ulang GPS'}
-            </button>
-          </div>
 
-          ${this.#renderHybridPanel()}
+            ${this.#renderHybridPanel()}
 
-          <div class="form-group">
-            <label class="form-label" for="presensi-catatan">Catatan Kehadiran (Opsional)</label>
-            <input id="presensi-catatan" class="form-control" placeholder="Mis. Hadir di kantor / Dinas lapangan / WFH..." />
-          </div>
+            <div class="form-group" style="gap:4px;">
+              <input id="presensi-catatan" class="form-control" style="padding:9px 12px;font-size:12.5px;" placeholder="Catatan kehadiran (opsional)..." />
+            </div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-            <button type="button" class="btn-lime" id="btn-clock-in" ${sudahClockIn || gps.status !== 'ready' ? 'disabled' : ''}>
-              ${sudahClockIn ? 'Sudah Clock-In Hari Ini' : `Clock-In (${activeMode.toUpperCase()})`}
-            </button>
-            <button type="button" class="btn-secondary" id="btn-clock-out" ${!sudahClockIn || sudahClockOut || gps.status !== 'ready' ? 'disabled' : ''}>
-              ${sudahClockOut ? 'Sudah Clock-Out' : 'Clock-Out Pulang'}
-            </button>
-          </div>
-        </section>
+            <!-- TOMBOL AKSI CLOCK IN & CLOCK OUT (FIGMA 02 / 02B) -->
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              ${
+                sudahClockIn
+                  ? `<button type="button" class="btn-lime-outline btn-full" id="btn-clock-in" disabled>⚡ SUDAH CLOCK IN (${Formatters.formatTime(today.clock_in)})</button>`
+                  : `<button type="button" class="btn-lime btn-full" id="btn-clock-in" style="padding:12px 18px;" ${gps.status !== 'ready' ? 'disabled' : ''}>⚡ CLOCK IN (ABSEN MASUK)</button>`
+              }
+              <button
+                type="button"
+                class="${sudahClockIn && !sudahClockOut ? 'btn-amber' : 'btn-secondary'} btn-full"
+                id="btn-clock-out"
+                style="padding:11px 18px;"
+                ${!sudahClockIn || sudahClockOut || gps.status !== 'ready' ? 'disabled' : ''}
+              >
+                🕒 ${sudahClockOut ? `SUDAH CLOCK OUT (${Formatters.formatTime(today.clock_out)})` : sudahClockIn ? 'CLOCK OUT (ABSEN PULANG SEKARANG)' : 'CLOCK OUT (ABSEN PULANG)'}
+              </button>
+            </div>
+          </section>
 
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">Log Presensi 5 Hari Terakhir</h2>
-              <p class="card-subtitle">Riwayat kehadiran pribadi terbaru Anda</p>
+          ${this.#renderRadarVisual(evalGeo, config, gps)}
+        </div>
+
+        <!-- KOLOM KANAN: 4 KPI CARDS + RIWAYAT PRESENSI MANDIRI -->
+        <div class="figma-stack">
+          <div class="grid-4">
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">HADIR BULAN INI</span>
+                <span class="badge badge-lime" style="font-size:10px;padding:2px 7px;">${hadirPct}% Hadir</span>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value">${hadirBulanIni}</span>
+                <span class="kpi-unit">Hari</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">TEPAT WAKTU</span>
+                <span class="badge badge-lime" style="font-size:10px;padding:2px 7px;">Disiplin Baik</span>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value">${tepatCount}</span>
+                <span class="kpi-unit">Sesi</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">TERLAMBAT</span>
+                <span class="badge badge-amber" style="font-size:10px;padding:2px 7px;">${telatCount > 0 ? 'Perlu Perhatian' : '0 Menit'}</span>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value">${telatCount}</span>
+                <span class="kpi-unit">Kali</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">SISA CUTI TAHUNAN</span>
+                <span class="badge badge-muted" style="font-size:10px;padding:2px 7px;">Aktif 2026</span>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value">${sisaCuti}</span>
+                <span class="kpi-unit">Hari</span>
+              </div>
             </div>
           </div>
-          ${
-            recent.length
-              ? `
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Tanggal</th>
-                    <th>Masuk</th>
-                    <th>Pulang</th>
-                    <th>Jarak</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${recent
-                    .map(
-                      (r) => `
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" style="text-transform:uppercase;font-size:13.5px;letter-spacing:0.02em;">RIWAYAT PRESENSI MANDIRI (5 HARI KERJA TERAKHIR)</h2>
+                <p class="card-subtitle">Data presensi tervalidasi sensor GPS dan tercatat otomatis ke database Supabase.</p>
+              </div>
+              <button type="button" class="btn-secondary btn-sm" id="btn-go-leaves" style="color:var(--brand-primary-lime);border-color:rgba(195,245,60,0.3);">
+                + Ajukan Izin / Cuti
+              </button>
+            </div>
+
+            ${
+              recent.length
+                ? `
+              <div class="figma-table-wrap">
+                <table class="figma-table">
+                  <thead>
                     <tr>
-                      <td>
-                        <strong>${Formatters.formatDate(r.tanggal)}</strong><br/>
-                        <span style="font-size:11px;color:var(--text-muted);">${Formatters.escapeHtml(r.kode_sesi || '')}</span>
-                      </td>
-                      <td>${Formatters.formatTime(r.clock_in)}</td>
-                      <td>${Formatters.formatTime(r.clock_out)}</td>
-                      <td>${r.jarak_meter ?? 0} m</td>
-                      <td>${Formatters.statusBadge(r.status)}</td>
+                      <th>TANGGAL & HARI</th>
+                      <th>CLOCK IN</th>
+                      <th>CLOCK OUT</th>
+                      <th>DURASI KERJA</th>
+                      <th>VALIDASI GPS</th>
+                      <th>STATUS</th>
                     </tr>
-                  `
-                    )
-                    .join('')}
-                </tbody>
-              </table>
-            </div>
-          `
-              : '<div class="empty-state">Belum ada catatan presensi.</div>'
-          }
-        </section>
+                  </thead>
+                  <tbody>
+                    ${recent
+                      .map(
+                        (r) => `
+                      <tr>
+                        <td><strong>${Formatters.formatDate(r.tanggal)}</strong></td>
+                        <td><strong style="color:var(--brand-primary-lime);">${Formatters.formatTime(r.clock_in)}</strong></td>
+                        <td style="color:var(--text-secondary);">${r.clock_out ? Formatters.formatTime(r.clock_out) : 'Sedang Bekerja'}</td>
+                        <td style="color:var(--text-secondary);">${Formatters.formatDuration(r.clock_in, r.clock_out)}</td>
+                        <td style="color:var(--text-secondary);">${Formatters.escapeHtml(r.lokasi_label || 'FIK UPNVJ')} (${r.jarak_meter ?? 0}m)</td>
+                        <td>${Formatters.statusBadge(r.status)}</td>
+                      </tr>
+                    `
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
+            `
+                : '<div class="empty-state">Belum ada catatan presensi terbaru.</div>'
+            }
+          </section>
+        </div>
       </div>
     `;
   }
 
   bindEvents() {
+    const evalGeo = this.#getGeofenceEvaluation();
+    this.#updateTopbarPills(evalGeo, this.#state.config);
+
+    this.container.querySelector('#btn-go-leaves')?.addEventListener('click', () => {
+      this.#navigate?.('/leaves');
+    });
+
     this.container.querySelector('#btn-gps-real')?.addEventListener('click', () => {
       this.#detectDeviceGps();
     });

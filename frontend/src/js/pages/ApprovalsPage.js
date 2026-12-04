@@ -3,45 +3,127 @@ import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
 /**
- * Layar 07 - Pusat Approval Cuti, Izin SKD & Koreksi Presensi HRD.
+ * Layar 05 - Persetujuan Izin & Cuti HRD (Figma 1:1).
  */
 export class ApprovalsPage extends BaseComponent {
   #api;
   #modal;
-  #requests = [];
-  #activeStatus = 'menunggu';
+  #navigate;
+  #allRequests = [];
+  #activeStatus = 'semua';
+  #filters = { search: '', kategori: 'semua' };
 
-  constructor(selector, { api, modal }) {
+  constructor(selector, { api, modal, navigate }) {
     super(selector);
     this.#api = api;
     this.#modal = modal;
+    this.#navigate = navigate;
   }
 
   async loadAndMount() {
     try {
-      const res = await this.#api.get(`/leaves?status=${encodeURIComponent(this.#activeStatus)}`);
-      this.#requests = res.data || [];
+      const res = await this.#api.get('/leaves?status=semua');
+      this.#allRequests = res.data || [];
     } catch (err) {
       Toast.error(err.message);
     }
     this.mount();
   }
 
+  #getFiltered() {
+    const q = this.#filters.search.trim().toLowerCase();
+    return this.#allRequests.filter((r) => {
+      if (this.#activeStatus !== 'semua' && r.status !== this.#activeStatus) return false;
+      if (this.#filters.kategori !== 'semua' && r.kategori !== this.#filters.kategori) return false;
+      if (q) {
+        const hay = `${r.employee?.nama || ''} ${r.employee?.nip || ''} ${r.alasan || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
   render() {
+    const menungguCount = this.#allRequests.filter((r) => r.status === 'menunggu').length;
+    const disetujuiCount = this.#allRequests.filter((r) => r.status === 'disetujui').length;
+    const ditolakCount = this.#allRequests.filter((r) => r.status === 'ditolak').length;
+    const total = this.#allRequests.length;
+    const accRate = total ? ((disetujuiCount / total) * 100).toFixed(1) : '0.0';
+    const avgDur = total
+      ? (this.#allRequests.reduce((s, r) => s + Number(r.durasi_hari || 1), 0) / total).toFixed(1)
+      : '0.0';
+
+    const rows = this.#getFiltered();
+
     return `
+      <!-- 4 KPI CARDS (FIGMA 05) -->
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">PERLU DITINJAU</span>
+            <span class="badge badge-amber" style="font-size:10px;">Menunggu HRD</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${menungguCount}</span>
+            <span class="kpi-unit">Permohonan</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">DISETUJUI BULAN INI</span>
+            <span class="badge badge-lime" style="font-size:10px;">${accRate}% Acc</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${disetujuiCount}</span>
+            <span class="kpi-unit">Pengajuan</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">DITOLAK / BATAL</span>
+            <span class="badge badge-red" style="font-size:10px;">Di Luar SOP</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${ditolakCount}</span>
+            <span class="kpi-unit">Pengajuan</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">RATA-RATA DURASI</span>
+            <span class="badge badge-muted" style="font-size:10px;">Normal (1-3 H)</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${avgDur}</span>
+            <span class="kpi-unit">Hari / Izin</span>
+          </div>
+        </div>
+      </div>
+
       <section class="card">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Pusat Approval Cuti, Izin & Koreksi</h2>
-            <p class="card-subtitle">Diproses via <code>AdminHRD.prosesApproval(pengajuan)</code> (PBO Association & Polymorphism)</p>
+          <div class="filter-bar">
+            <input id="app-search" class="form-control" style="min-width:270px;" placeholder="🔍 Cari nama karyawan, NIP, alasan..." value="${Formatters.escapeHtml(this.#filters.search)}" />
+            <select id="app-cat-filter" class="form-control">
+              <option value="semua" ${this.#filters.kategori === 'semua' ? 'selected' : ''}>Semua Jenis (Cuti, Sakit, Izin)</option>
+              <option value="cuti" ${this.#filters.kategori === 'cuti' ? 'selected' : ''}>Cuti Tahunan</option>
+              <option value="sakit" ${this.#filters.kategori === 'sakit' ? 'selected' : ''}>Sakit (SKD)</option>
+              <option value="izin" ${this.#filters.kategori === 'izin' ? 'selected' : ''}>Izin Khusus</option>
+              <option value="koreksi" ${this.#filters.kategori === 'koreksi' ? 'selected' : ''}>Koreksi / Hybrid</option>
+              <option value="lembur" ${this.#filters.kategori === 'lembur' ? 'selected' : ''}>Lembur</option>
+            </select>
           </div>
-          <div class="tabs">
-            ${['menunggu', 'disetujui', 'ditolak', 'semua']
+
+          <div class="pill-tabs">
+            ${[
+              ['menunggu', `Menunggu (${menungguCount})`],
+              ['disetujui', `Disetujui (${disetujuiCount})`],
+              ['ditolak', `Ditolak (${ditolakCount})`],
+              ['semua', `Semua (${total})`]
+            ]
               .map(
-                (st) => `
-              <button type="button" class="tab-btn ${this.#activeStatus === st ? 'active' : ''}" data-tab="${st}">
-                ${st.charAt(0).toUpperCase() + st.slice(1)}
-              </button>
+                ([st, label]) => `
+              <button type="button" class="pill-tab-btn ${this.#activeStatus === st ? 'active' : ''}" data-tab="${st}">${label}</button>
             `
               )
               .join('')}
@@ -49,28 +131,33 @@ export class ApprovalsPage extends BaseComponent {
         </div>
 
         ${
-          this.#requests.length
+          rows.length
             ? `
-          <div class="table-wrap">
-            <table class="data-table">
+          <div class="figma-table-wrap">
+            <table class="figma-table">
               <thead>
                 <tr>
-                  <th>Karyawan</th>
-                  <th>Kategori</th>
-                  <th>Periode / Jam</th>
-                  <th>Alasan & Lampiran</th>
-                  <th>Status</th>
-                  <th>Aksi HRD</th>
+                  <th>KARYAWAN</th>
+                  <th>JENIS PENGAJUAN</th>
+                  <th>TANGGAL & DURASI</th>
+                  <th>ALASAN & KETERANGAN</th>
+                  <th>LAMPIRAN BUKTI</th>
+                  <th>AKSI APPROVAL</th>
                 </tr>
               </thead>
               <tbody>
-                ${this.#requests
+                ${rows
                   .map(
                     (r, idx) => `
                   <tr>
                     <td>
-                      <strong>${Formatters.escapeHtml(r.employee?.nama || '-')}</strong><br/>
-                      <span style="font-size:11px;color:var(--text-muted);">${Formatters.escapeHtml(r.employee?.division?.kode || '-')} • ${Formatters.escapeHtml(r.employee?.nip || '')}</span>
+                      <div style="display:flex;align-items:center;gap:10px;">
+                        <div class="avatar-table">${Formatters.initials(r.employee?.nama)}</div>
+                        <div>
+                          <strong>${Formatters.escapeHtml(r.employee?.nama || '-')}</strong><br/>
+                          <span style="font-size:11px;color:var(--text-muted);">${Formatters.escapeHtml(r.employee?.nip || '')} • ${Formatters.escapeHtml(r.employee?.division?.kode?.replace('DIV-', '') || '-')}</span>
+                        </div>
+                      </div>
                     </td>
                     <td>
                       ${
@@ -80,28 +167,29 @@ export class ApprovalsPage extends BaseComponent {
                       }
                     </td>
                     <td>
-                      ${Formatters.formatDate(r.tgl_mulai)} (${r.durasi_hari} hr)
-                      ${r.jam_aktual ? `<br/><span style="font-size:11px;color:var(--brand-primary-lime);">${Formatters.escapeHtml(r.jam_aktual)}</span>` : ''}
+                      <strong>${Formatters.formatDate(r.tgl_mulai)}</strong>
+                      <span style="color:var(--text-secondary);"> (${r.durasi_hari} Hari)</span>
                     </td>
-                    <td style="max-width:280px;">
-                      <div>${Formatters.escapeHtml(r.alasan)}</div>
+                    <td style="max-width:260px;color:var(--text-secondary);font-size:12.5px;">
+                      ${Formatters.escapeHtml(r.alasan)}
+                    </td>
+                    <td>
                       ${
                         r.lampiran_nama
-                          ? `<button type="button" class="btn-secondary btn-sm btn-view-att" data-id="${r.id}" style="margin-top:6px;">Lihat SKD: ${Formatters.escapeHtml(r.lampiran_nama)}</button>`
-                          : ''
+                          ? `<button type="button" class="att-chip btn-view-att" data-id="${r.id}">📄 ${Formatters.escapeHtml(r.lampiran_nama)}</button>`
+                          : '<span style="color:var(--text-muted);font-size:12px;">— Tidak ada</span>'
                       }
                     </td>
-                    <td>${Formatters.statusBadge(r.status)}</td>
                     <td>
                       ${
                         r.status === 'menunggu'
                           ? `
                         <div style="display:flex;gap:6px;">
-                          <button type="button" class="btn-lime btn-sm btn-approve" data-index="${idx}">Setujui</button>
-                          <button type="button" class="btn-danger btn-sm btn-reject" data-index="${idx}">Tolak</button>
+                          <button type="button" class="btn-danger btn-sm btn-reject" data-index="${idx}">× Tolak</button>
+                          <button type="button" class="btn-lime btn-sm btn-approve" data-index="${idx}">✓ Setujui</button>
                         </div>
                       `
-                          : `<span style="font-size:12px;color:var(--text-secondary);">${Formatters.escapeHtml(r.catatan_approval || '-')}</span>`
+                          : Formatters.statusBadge(r.status)
                       }
                     </td>
                   </tr>
@@ -111,18 +199,50 @@ export class ApprovalsPage extends BaseComponent {
               </tbody>
             </table>
           </div>
+          <div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);">
+            Menampilkan ${rows.length} dari ${total} total permohonan izin & cuti (${menungguCount} Perlu Tindakan Segera)
+          </div>
         `
-            : '<div class="empty-state">Tidak ada permohonan pada tab ini.</div>'
+            : '<div class="empty-state">Tidak ada permohonan pada filter ini.</div>'
         }
       </section>
     `;
   }
 
   bindEvents() {
+    const menungguCount = this.#allRequests.filter((r) => r.status === 'menunggu').length;
+    const statusPill = document.querySelector('#topbar-status-pill');
+    const statusText = document.querySelector('#topbar-status-text');
+    if (statusPill && statusText) {
+      statusPill.className = `status-live-pill ${menungguCount > 0 ? 'amber' : ''}`;
+      statusText.textContent =
+        menungguCount > 0 ? `${menungguCount} Permohonan Perlu Persetujuan` : 'Semua Permohonan Selesai Ditinjau';
+    }
+    const actionsEl = document.querySelector('#topbar-page-actions');
+    if (actionsEl) {
+      actionsEl.innerHTML = `
+        <button type="button" class="btn-secondary btn-sm" id="btn-go-settings">⚙ Aturan Kuota Cuti</button>
+      `;
+      actionsEl.querySelector('#btn-go-settings')?.addEventListener('click', () => this.#navigate?.('/hrd/settings'));
+    }
+
+    this.container.querySelector('#app-search')?.addEventListener('input', (e) => {
+      this.#filters.search = e.target.value;
+      this.mount();
+      const input = this.container.querySelector('#app-search');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    });
+    this.container.querySelector('#app-cat-filter')?.addEventListener('change', (e) => {
+      this.#filters.kategori = e.target.value;
+      this.mount();
+    });
     this.container.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.#activeStatus = btn.dataset.tab;
-        this.loadAndMount();
+        this.mount();
       });
     });
 
@@ -141,16 +261,17 @@ export class ApprovalsPage extends BaseComponent {
       });
     });
 
+    const filtered = this.#getFiltered();
     this.container.querySelectorAll('.btn-approve').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const row = this.#requests[Number(btn.dataset.index)];
+        const row = filtered[Number(btn.dataset.index)];
         if (row) this.#openDecisionModal(row, true);
       });
     });
 
     this.container.querySelectorAll('.btn-reject').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const row = this.#requests[Number(btn.dataset.index)];
+        const row = filtered[Number(btn.dataset.index)];
         if (row) this.#openDecisionModal(row, false);
       });
     });
@@ -158,12 +279,12 @@ export class ApprovalsPage extends BaseComponent {
 
   #openDecisionModal(row, disetujui) {
     this.#modal.open({
-      title: `${disetujui ? 'Setujui' : 'Tolak'} Pengajuan — ${row.employee?.nama || ''}`,
+      title: `${disetujui ? 'Setujui' : 'Tolak'} Pengajuan`,
+      subtitle: `${row.employee?.nama || '-'} • ${row.kategori.toUpperCase()} (${row.durasi_hari} Hari)`,
       bodyHtml: `
-        <form id="approval-decision-form" class="form-grid">
+        <form id="approval-decision-form" class="form-grid" style="gap:14px;">
           <div class="card-elevated">
-            <div><strong>Kategori:</strong> ${Formatters.escapeHtml(row.kategori.toUpperCase())} (${row.durasi_hari} Hari)</div>
-            <div><strong>Alasan:</strong> ${Formatters.escapeHtml(row.alasan)}</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);"><strong>Alasan Pengajuan:</strong> ${Formatters.escapeHtml(row.alasan)}</div>
           </div>
           <div class="form-group">
             <label class="form-label" for="app-catatan">
@@ -171,12 +292,16 @@ export class ApprovalsPage extends BaseComponent {
             </label>
             <textarea id="app-catatan" class="form-control" rows="3" ${disetujui ? '' : 'required'} placeholder="${disetujui ? 'Disetujui HRD' : 'Alasan penolakan...'}"></textarea>
           </div>
-          <button type="submit" class="${disetujui ? 'btn-lime' : 'btn-danger'}">
-            Konfirmasi ${disetujui ? 'Persetujuan' : 'Penolakan'}
-          </button>
+          <div class="modal-footer-center">
+            <button type="button" class="btn-secondary" id="app-cancel-btn">× Batal</button>
+            <button type="submit" class="${disetujui ? 'btn-lime' : 'btn-danger'}">
+              ${disetujui ? '✓ Konfirmasi Persetujuan' : '× Konfirmasi Penolakan'}
+            </button>
+          </div>
         </form>
       `,
       onMounted: (bodyEl, modal) => {
+        bodyEl.querySelector('#app-cancel-btn')?.addEventListener('click', () => modal.close());
         bodyEl.querySelector('#approval-decision-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           try {

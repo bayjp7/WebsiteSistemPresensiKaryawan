@@ -1,15 +1,16 @@
 import { BaseComponent } from '../components/BaseComponent.js';
+import { DatePickerHelper } from '../components/DatePickerHelper.js';
 import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
 /**
- * Layar 06 - Rekapitulasi & Ekspor Laporan Bulanan (RekapLaporan OOP: Map, Set, Array).
+ * Layar 06 - Rekapitulasi & Ekspor Laporan Presensi (Figma 1:1).
  */
 export class ReportsPage extends BaseComponent {
   #api;
   #summary = { baris: [] };
   #divisions = [];
-  #filters = { periode: '2026-10', divisionKode: 'semua', hariKerjaEfektif: 22 };
+  #filters = { periode: '2026-10', divisionKode: 'semua', hariKerjaEfektif: 22, search: '' };
 
   constructor(selector, { api }) {
     super(selector);
@@ -36,89 +37,151 @@ export class ReportsPage extends BaseComponent {
     this.mount();
   }
 
+  #getFilteredRows() {
+    const q = this.#filters.search.trim().toLowerCase();
+    const rows = this.#summary.baris || [];
+    if (!q) return rows;
+    return rows.filter(
+      (r) =>
+        (r.nama || '').toLowerCase().includes(q) ||
+        (r.nip || '').toLowerCase().includes(q) ||
+        (r.divisi || '').toLowerCase().includes(q)
+    );
+  }
+
   render() {
     const s = this.#summary;
-    const rows = s.baris || [];
+    const allRows = s.baris || [];
+    const rows = this.#getFilteredRows();
+
+    const totalHadir = allRows.reduce((acc, r) => acc + Number(r.hadirHari || 0), 0);
+    const totalTelat = allRows.reduce((acc, r) => acc + Number(r.terlambatKali || 0), 0);
+    const totalIzin = allRows.reduce((acc, r) => acc + Number(r.izinHari || 0), 0);
+    const avgPct = allRows.length
+      ? (allRows.reduce((acc, r) => acc + Number(r.persentase || 0), 0) / allRows.length).toFixed(1)
+      : '0.0';
+    const onTimeRatio = totalHadir ? (((totalHadir - totalTelat) / totalHadir) * 100).toFixed(1) : '100.0';
+    const telatRatio = totalHadir ? ((totalTelat / totalHadir) * 100).toFixed(1) : '0.0';
 
     return `
+      <!-- 4 KPI CARDS (FIGMA 06) -->
       <div class="grid-4" style="margin-bottom:18px;">
         <div class="kpi-card">
-          <span class="kpi-label">Periode Rekap</span>
-          <div class="kpi-value" style="font-size:20px;">${Formatters.escapeHtml(s.periode || this.#filters.periode)}</div>
-          <span class="kpi-meta">${s.hariKerjaEfektif ?? 22} hari kerja efektif</span>
+          <div class="kpi-head">
+            <span class="kpi-label">TINGKAT KEHADIRAN</span>
+            <span class="badge badge-lime" style="font-size:10px;">${Number(avgPct) >= 85 ? 'Sangat Baik' : 'Perlu Evaluasi'}</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${avgPct}%</span>
+            <span class="kpi-unit">Bulan Ini</span>
+          </div>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Total Karyawan Unik (Set)</span>
-          <div class="kpi-value">${s.jumlahKaryawan ?? 0}</div>
-          <span class="kpi-meta">${s.totalDivisi ?? 0} divisi terdaftar (Map)</span>
+          <div class="kpi-head">
+            <span class="kpi-label">HADIR TEPAT WAKTU</span>
+            <span class="badge badge-lime" style="font-size:10px;">${onTimeRatio}% On Time</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${totalHadir}</span>
+            <span class="kpi-unit">Sesi Masuk</span>
+          </div>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Akumulasi Jam Kerja</span>
-          <div class="kpi-value" style="color:var(--brand-primary-lime);">${s.akumulasiJamKerja ?? 0} <span style="font-size:14px;">Jam</span></div>
+          <div class="kpi-head">
+            <span class="kpi-label">TERLAMBAT MASUK</span>
+            <span class="badge badge-amber" style="font-size:10px;">${telatRatio}% Rasio</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${totalTelat}</span>
+            <span class="kpi-unit">Sesi Terdata</span>
+          </div>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Rata-rata Jam / Karyawan</span>
-          <div class="kpi-value">${s.rataRataJamPerKaryawan ?? 0} <span style="font-size:14px;">Jam</span></div>
+          <div class="kpi-head">
+            <span class="kpi-label">IZIN, SAKIT & CUTI</span>
+            <span class="badge badge-purple" style="font-size:10px;">${s.jumlahKaryawan ?? allRows.length} Karyawan</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${totalIzin}</span>
+            <span class="kpi-unit">Hari Tercatat</span>
+          </div>
         </div>
       </div>
 
       <section class="card">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Rekapitulasi Kehadiran Bulanan (Layar 06)</h2>
-            <p class="card-subtitle">Sumber data: SQL View <code>v_monthly_attendance_recap</code> + Interface <code>Exportable</code></p>
-          </div>
           <div class="filter-bar no-print">
-            <input type="month" id="rep-periode" class="form-control" value="${Formatters.escapeHtml(this.#filters.periode)}" />
+            ${DatePickerHelper.renderMonthSelect({ id: 'rep-periode', value: this.#filters.periode, allowEmpty: false, compact: true })}
             <select id="rep-div" class="form-control">
-              <option value="semua">Semua Divisi</option>
+              <option value="semua">Semua Divisi (${this.#divisions.length})</option>
               ${this.#divisions
                 .map(
-                  (d) => `<option value="${Formatters.escapeHtml(d.kode)}" ${this.#filters.divisionKode === d.kode ? 'selected' : ''}>${Formatters.escapeHtml(d.kode)}</option>`
+                  (d) => `<option value="${Formatters.escapeHtml(d.kode)}" ${this.#filters.divisionKode === d.kode ? 'selected' : ''}>${Formatters.escapeHtml(d.kode)} — ${Formatters.escapeHtml(d.nama)}</option>`
                 )
                 .join('')}
             </select>
-            <button type="button" class="btn-secondary btn-sm" id="btn-export-excel">Ekspor Excel (CSV)</button>
-            <button type="button" class="btn-lime btn-sm" id="btn-export-pdf">Cetak / PDF Resmi</button>
+            <input id="rep-search" class="form-control" style="min-width:190px;" placeholder="🔍 Cari nama atau NIP..." value="${Formatters.escapeHtml(this.#filters.search)}" />
+          </div>
+          <div class="filter-bar">
+            <span class="badge badge-sky" style="padding:7px 12px;border-radius:8px;font-size:12px;">📅 ${s.hariKerjaEfektif ?? 22} Hari Kerja Efektif</span>
           </div>
         </div>
 
         ${
           rows.length
             ? `
-          <div class="table-wrap">
-            <table class="data-table">
+          <div class="figma-table-wrap">
+            <table class="figma-table">
               <thead>
                 <tr>
-                  <th>Karyawan</th>
+                  <th>KARYAWAN</th>
                   <th>NIP</th>
-                  <th>Divisi</th>
-                  <th>Hadir</th>
-                  <th>Terlambat</th>
-                  <th>Izin / Cuti</th>
-                  <th>Total Jam</th>
-                  <th>Persentase</th>
+                  <th>DIVISI</th>
+                  <th>HADIR</th>
+                  <th>TERLAMBAT</th>
+                  <th>IZIN / SKD</th>
+                  <th>TOTAL JAM</th>
+                  <th>PERSENTASE KEHADIRAN</th>
                 </tr>
               </thead>
               <tbody>
                 ${rows
-                  .map(
-                    (r) => `
-                  <tr>
-                    <td><strong>${Formatters.escapeHtml(r.nama)}</strong></td>
-                    <td><code>${Formatters.escapeHtml(r.nip)}</code></td>
-                    <td>${Formatters.escapeHtml(r.divisi)}</td>
-                    <td>${r.hadirHari} Hari</td>
-                    <td>${r.terlambatKali} Kali</td>
-                    <td>${r.izinHari} Hari</td>
-                    <td>${r.totalJam} Jam</td>
-                    <td><span class="badge ${r.persentase >= 80 ? 'badge-lime' : 'badge-amber'}">${r.persentase}%</span></td>
-                  </tr>
-                `
-                  )
+                  .map((r) => {
+                    const pct = Math.min(100, Number(r.persentase || 0));
+                    const isLow = pct < 90;
+                    return `
+                      <tr>
+                        <td>
+                          <div style="display:flex;align-items:center;gap:10px;">
+                            <div class="avatar-table">${Formatters.initials(r.nama)}</div>
+                            <div>
+                              <strong>${Formatters.escapeHtml(r.nama)}</strong>
+                            </div>
+                          </div>
+                        </td>
+                        <td style="font-variant-numeric:tabular-nums;">${Formatters.escapeHtml(r.nip)}</td>
+                        <td style="color:var(--text-secondary);">${Formatters.escapeHtml(r.divisi)}</td>
+                        <td><strong style="color:var(--brand-primary-lime);">${r.hadirHari} Hari</strong></td>
+                        <td style="color:${r.terlambatKali > 0 ? 'var(--status-warning-amber)' : 'var(--text-secondary)'};">${r.terlambatKali} Kali</td>
+                        <td style="color:${r.izinHari > 0 ? '#C084FC' : 'var(--text-secondary)'};">${r.izinHari} Hari</td>
+                        <td><strong>${r.totalJam} Jam</strong></td>
+                        <td>
+                          <div class="inline-progress-cell">
+                            <div class="inline-progress-track">
+                              <div class="inline-progress-fill ${isLow ? 'amber' : ''}" style="width:${pct}%;"></div>
+                            </div>
+                            <span class="badge ${isLow ? 'badge-amber' : 'badge-lime'}" style="font-size:11px;min-width:54px;justify-content:center;">${r.persentase}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  })
                   .join('')}
               </tbody>
             </table>
+          </div>
+          <div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);">
+            Akumulasi ${s.jumlahKaryawan ?? rows.length} Karyawan: ${s.akumulasiJamKerja ?? 0} Jam Kerja (Rata-rata ${s.rataRataJamPerKaryawan ?? 0} Jam/Karyawan) • Periode ${Formatters.escapeHtml(s.periode || this.#filters.periode)}
           </div>
         `
             : '<div class="empty-state">Belum ada data rekap pada periode ini.</div>'
@@ -128,33 +191,63 @@ export class ReportsPage extends BaseComponent {
   }
 
   bindEvents() {
-    this.container.querySelector('#rep-periode')?.addEventListener('change', (e) => {
-      this.#filters.periode = e.target.value || '2026-10';
+    const statusPill = document.querySelector('#topbar-status-pill');
+    const statusText = document.querySelector('#topbar-status-text');
+    if (statusPill && statusText) {
+      statusPill.className = 'status-live-pill';
+      statusText.textContent = `Periode Rekap: ${this.#filters.periode}`;
+    }
+
+    const actionsEl = document.querySelector('#topbar-page-actions');
+    if (actionsEl) {
+      actionsEl.innerHTML = `
+        <button type="button" class="btn-secondary btn-sm no-print" id="btn-export-excel">↓ Ekspor Excel</button>
+        <button type="button" class="btn-lime btn-sm no-print" id="btn-export-pdf">📄 Unduh Laporan PDF</button>
+      `;
+      actionsEl.querySelector('#btn-export-excel')?.addEventListener('click', async () => {
+        try {
+          const q = new URLSearchParams({
+            periode: this.#filters.periode,
+            divisionKode: this.#filters.divisionKode,
+            hariKerjaEfektif: String(this.#filters.hariKerjaEfektif)
+          }).toString();
+          const res = await this.#api.get(`/reports/export/excel?${q}`);
+          Formatters.downloadCsv(res.data.filename, res.data.headers, res.data.rows);
+          Toast.success('File rekap Excel (.csv) berhasil diunduh.');
+        } catch (err) {
+          Toast.error(err.message);
+        }
+      });
+      actionsEl.querySelector('#btn-export-pdf')?.addEventListener('click', async () => {
+        try {
+          const q = new URLSearchParams({
+            periode: this.#filters.periode,
+            divisionKode: this.#filters.divisionKode,
+            hariKerjaEfektif: String(this.#filters.hariKerjaEfektif)
+          }).toString();
+          await this.#api.get(`/reports/export/pdf?${q}`);
+          window.print();
+        } catch (err) {
+          Toast.error(err.message);
+        }
+      });
+    }
+
+    DatePickerHelper.bindMonthSelect(this.container, 'rep-periode', (val) => {
+      this.#filters.periode = val || '2026-10';
       this.loadAndMount();
     });
     this.container.querySelector('#rep-div')?.addEventListener('change', (e) => {
       this.#filters.divisionKode = e.target.value;
       this.loadAndMount();
     });
-
-    this.container.querySelector('#btn-export-excel')?.addEventListener('click', async () => {
-      try {
-        const q = new URLSearchParams(this.#filters).toString();
-        const res = await this.#api.get(`/reports/export/excel?${q}`);
-        Formatters.downloadCsv(res.data.filename, res.data.headers, res.data.rows);
-        Toast.success('File rekap Excel (.csv) berhasil diunduh.');
-      } catch (err) {
-        Toast.error(err.message);
-      }
-    });
-
-    this.container.querySelector('#btn-export-pdf')?.addEventListener('click', async () => {
-      try {
-        const q = new URLSearchParams(this.#filters).toString();
-        await this.#api.get(`/reports/export/pdf?${q}`);
-        window.print();
-      } catch (err) {
-        Toast.error(err.message);
+    this.container.querySelector('#rep-search')?.addEventListener('input', (e) => {
+      this.#filters.search = e.target.value;
+      this.mount();
+      const input = this.container.querySelector('#rep-search');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
       }
     });
   }

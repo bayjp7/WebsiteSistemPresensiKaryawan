@@ -3,21 +3,25 @@ import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
 /**
- * Layar 11 - Pengaturan Sistem & Geofence HRD (`PengaturanSistem *-- GeofenceZona`).
+ * Layar 11 - Pengaturan Sistem, Geofence & Aturan Cuti HRD (Figma 1:1).
  */
 export class SettingsPage extends BaseComponent {
   #api;
+  #navigate;
   #cfg = {};
+  #selectedPolicy = 'wfo_ketat';
 
-  constructor(selector, { api }) {
+  constructor(selector, { api, navigate }) {
     super(selector);
     this.#api = api;
+    this.#navigate = navigate;
   }
 
   async loadAndMount() {
     try {
       const res = await this.#api.get('/configs');
       this.#cfg = res.data || {};
+      this.#selectedPolicy = this.#cfg.kebijakan_geofence || 'wfo_ketat';
     } catch (err) {
       Toast.error(err.message);
     }
@@ -26,88 +30,192 @@ export class SettingsPage extends BaseComponent {
 
   render() {
     const c = this.#cfg;
+    const radius = Number(c.radius_meter ?? 15);
+    const kuota = Number(c.kuota_cuti_default ?? 12);
+    const minH = Number(c.min_hari_pengajuan_cuti ?? 3);
+
+    const policyCards = [
+      { id: 'wfo_ketat', title: `Geofence Ketat (${radius}m)`, sub: 'Wajib di area FIK UPNVJ' },
+      { id: 'hybrid_dinas_luar', title: 'Hybrid & Dinas Luar', sub: 'Kantor, Dinas Luar, atau Di Rumah (izin HRD)' },
+      { id: 'darurat_wfh', title: 'Mode Darurat / WFH', sub: 'Bypass radius GPS sementara' }
+    ];
+
     return `
-      <section class="card" style="max-width:860px;">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Pengaturan Geofence Kantor & Aturan Presensi (Layar 11)</h2>
-            <p class="card-subtitle">Komposisi OOP <code>PengaturanSistem *-- GeofenceZona</code></p>
+      <div class="figma-form-grid">
+        <!-- KOLOM KIRI: PARAMETER GEOFENCING & JAM KERJA -->
+        <section class="card">
+          <div class="card-header" style="margin-bottom:18px;">
+            <h2 class="card-title" style="font-size:13px;text-transform:uppercase;letter-spacing:0.03em;">PARAMETER GEOFENCING KANTOR & JAM KERJA</h2>
+            <span style="font-size:12px;color:var(--text-muted);">Berlaku untuk seluruh SDM</span>
           </div>
-          ${Formatters.statusBadge(c.kebijakan_geofence || 'wfo_ketat')}
+
+          <form id="settings-form" class="form-grid" style="gap:16px;">
+            <div class="form-group">
+              <label class="form-label">Kebijakan Validasi Radius Geofencing GPS</label>
+              <input type="hidden" id="cfg-kebijakan" value="${this.#selectedPolicy}" />
+              <div class="grid-3" style="gap:10px;">
+                ${policyCards
+                  .map(
+                    (p) => `
+                  <button type="button" class="portal-option cfg-pol-btn ${this.#selectedPolicy === p.id ? 'active' : ''}" data-pol="${p.id}">
+                    <div class="portal-option-title">
+                      <span class="portal-radio-dot"></span>
+                      <span>${p.title}</span>
+                    </div>
+                    <div class="portal-option-sub">${p.sub}</div>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="grid-3" style="gap:12px;">
+              <div class="form-group">
+                <label class="form-label" for="cfg-lat">Latitude Pusat Kantor</label>
+                <input id="cfg-lat" type="number" step="any" class="form-control" value="${c.kantor_lat ?? -6.316082}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-lng">Longitude Pusat Kantor</label>
+                <input id="cfg-lng" type="number" step="any" class="form-control" value="${c.kantor_lng ?? 106.7949605}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-radius">Radius Toleransi WFO (Meter)</label>
+                <input id="cfg-radius" type="number" min="1" step="0.5" class="form-control" style="border-color:rgba(195,245,60,0.55);color:var(--brand-primary-lime);font-weight:700;" value="${radius}" required />
+              </div>
+            </div>
+
+            <div class="grid-3" style="gap:12px;">
+              <div class="form-group">
+                <label class="form-label" for="cfg-masuk">Jam Masuk Shift</label>
+                <input id="cfg-masuk" type="time" class="form-control" value="${(c.jam_masuk || '08:00:00').slice(0, 5)}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-batas">Batas Tepat Waktu</label>
+                <input id="cfg-batas" type="time" class="form-control" value="${(c.batas_tepat_waktu || '08:15:00').slice(0, 5)}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-pulang">Jam Pulang Shift</label>
+                <input id="cfg-pulang" type="time" class="form-control" value="${(c.jam_pulang || '17:00:00').slice(0, 5)}" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cfg-lokasi">Nama Titik Pusat Geofence Kantor</label>
+              <input id="cfg-lokasi" class="form-control" value="${Formatters.escapeHtml(c.nama_lokasi || 'Fakultas Ilmu Komputer UPNVJ')}" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cfg-alamat">Alamat Titik Pusat Geofence</label>
+              <textarea id="cfg-alamat" class="form-control" rows="2" required>${Formatters.escapeHtml(c.alamat_lengkap || 'Fakultas Ilmu Komputer, UPN Veteran Jakarta, Pondok Labu, Jakarta Selatan.')}</textarea>
+            </div>
+
+            <div class="grid-2" style="gap:12px;">
+              <div class="form-group">
+                <label class="form-label" for="cfg-kuota">Kuota Cuti Tahunan Default (Hari)</label>
+                <input id="cfg-kuota" type="number" min="0" max="30" class="form-control" value="${kuota}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-minh">Minimal Pengajuan Cuti (H-Hari)</label>
+                <input id="cfg-minh" type="number" min="0" max="14" class="form-control" value="${minH}" required />
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:4px;">
+              <button type="button" class="btn-secondary" id="cfg-gps-now">📍 Ambil GPS Perangkat</button>
+              <button type="submit" class="btn-lime">✈ Simpan Konfigurasi Sistem</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- KOLOM KANAN: PARAMETER AKTIF + STATUS INFRASTRUKTUR + CATATAN AUDIT -->
+        <div class="figma-stack">
+          <section class="card" style="padding:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="kpi-label">PARAMETER KUOTA & TOLERANSI AKTIF</span>
+              <span style="font-size:11.5px;font-weight:700;color:var(--text-primary);">Tahun Buku 2026</span>
+            </div>
+            <div class="grid-3" style="gap:10px;margin-bottom:10px;">
+              <div>
+                <div style="font-size:19px;font-weight:800;">${kuota} Hari</div>
+                <div style="font-size:11px;color:var(--text-muted);">Kuota Cuti/Thn</div>
+              </div>
+              <div>
+                <div style="font-size:19px;font-weight:800;color:var(--status-warning-amber);">15 Menit</div>
+                <div style="font-size:11px;color:var(--text-muted);">Toleransi Masuk</div>
+              </div>
+              <div>
+                <div style="font-size:19px;font-weight:800;color:var(--brand-primary-lime);">${radius} Meter</div>
+                <div style="font-size:11px;color:var(--text-muted);">Radius Kantor</div>
+              </div>
+            </div>
+            <div class="seg-bar">
+              <div class="seg-part seg-muted" style="width:18%;"></div>
+              <div class="seg-part seg-amber" style="width:24%;"></div>
+              <div class="seg-part seg-lime" style="width:58%;"></div>
+            </div>
+          </section>
+
+          <section class="card" style="padding:18px;">
+            <div style="margin-bottom:12px;">
+              <span class="kpi-label">STATUS LAYANAN & KEAMANAN INFRASTRUKTUR</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="sidebar-list-item">
+                <div>
+                  <strong>Geofence GPS Validator Engine v2.4</strong>
+                  <span class="sub">${Formatters.escapeHtml(c.nama_lokasi || 'FIK UPNVJ')} • Haversine Real-Time</span>
+                </div>
+                <span class="badge badge-lime">✓ Online Aktif</span>
+              </div>
+              <div class="sidebar-list-item">
+                <div>
+                  <strong>Sinkronisasi 3 Mode Presensi HRD</strong>
+                  <span class="sub">WFO Ketat, Hybrid (Konfirmasi), & WFH</span>
+                </div>
+                <span class="badge badge-lime">✓ Online Aktif</span>
+              </div>
+              <div class="sidebar-list-item">
+                <div>
+                  <strong>Supabase PostgreSQL & REST OOP API</strong>
+                  <span class="sub">Sinkronisasi tabel presensi, pegawai, divisi & cuti</span>
+                </div>
+                <span class="badge badge-lime">✓ Online Aktif</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="sop-card">
+            <div class="sop-card-title">Catatan Audit Konfigurasi HRD</div>
+            <p>
+              Setiap perubahan titik koordinat kantor, radius geofence, atau kebijakan 3 mode presensi langsung tersinkronisasi ke panel presensi GPS seluruh karyawan secara real-time.
+            </p>
+          </div>
         </div>
-
-        <form id="settings-form" class="form-grid">
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="cfg-lokasi">Nama Lokasi Kantor</label>
-              <input id="cfg-lokasi" class="form-control" value="${Formatters.escapeHtml(c.nama_lokasi || '')}" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cfg-kebijakan">Kebijakan Geofencing</label>
-              <select id="cfg-kebijakan" class="form-control">
-                <option value="wfo_ketat" ${c.kebijakan_geofence === 'wfo_ketat' ? 'selected' : ''}>WFO Ketat (Wajib di dalam radius kantor)</option>
-                <option value="hybrid_dinas_luar" ${c.kebijakan_geofence === 'hybrid_dinas_luar' ? 'selected' : ''}>Hybrid (Di Kantor, Dinas Luar, atau Di Rumah — luar kantor wajib konfirmasi HRD)</option>
-                <option value="darurat_wfh" ${c.kebijakan_geofence === 'darurat_wfh' ? 'selected' : ''}>WFH (Otomatis mode WFH di panel karyawan)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="cfg-alamat">Alamat Lengkap Kantor</label>
-            <textarea id="cfg-alamat" class="form-control" rows="2" required>${Formatters.escapeHtml(c.alamat_lengkap || '')}</textarea>
-          </div>
-
-          <div class="grid-3">
-            <div class="form-group">
-              <label class="form-label" for="cfg-lat">Latitude Kantor</label>
-              <input id="cfg-lat" type="number" step="any" class="form-control" value="${c.kantor_lat ?? -6.316082}" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cfg-lng">Longitude Kantor</label>
-              <input id="cfg-lng" type="number" step="any" class="form-control" value="${c.kantor_lng ?? 106.7949605}" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cfg-radius">Radius Geofence (Meter)</label>
-              <input id="cfg-radius" type="number" min="1" step="0.5" class="form-control" value="${c.radius_meter ?? 15}" required />
-            </div>
-          </div>
-
-          <div class="grid-3">
-            <div class="form-group">
-              <label class="form-label" for="cfg-masuk">Jam Masuk</label>
-              <input id="cfg-masuk" type="time" class="form-control" value="${(c.jam_masuk || '08:00:00').slice(0, 5)}" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cfg-batas">Batas Tepat Waktu</label>
-              <input id="cfg-batas" type="time" class="form-control" value="${(c.batas_tepat_waktu || '08:15:00').slice(0, 5)}" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cfg-pulang">Jam Pulang</label>
-              <input id="cfg-pulang" type="time" class="form-control" value="${(c.jam_pulang || '17:00:00').slice(0, 5)}" required />
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="cfg-kuota">Kuota Cuti Tahunan Default (Hari)</label>
-              <input id="cfg-kuota" type="number" min="0" max="30" class="form-control" value="${c.kuota_cuti_default ?? 12}" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cfg-minh">Minimal Pengajuan Cuti (H-Hari)</label>
-              <input id="cfg-minh" type="number" min="0" max="14" class="form-control" value="${c.min_hari_pengajuan_cuti ?? 3}" required />
-            </div>
-          </div>
-
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="submit" class="btn-lime">Simpan Pengaturan Sistem</button>
-            <button type="button" class="btn-secondary" id="cfg-gps-now">Ambil Koordinat GPS Saat Ini</button>
-          </div>
-        </form>
-      </section>
+      </div>
     `;
   }
 
   bindEvents() {
+    const statusPill = document.querySelector('#topbar-status-pill');
+    const statusText = document.querySelector('#topbar-status-text');
+    if (statusPill && statusText) {
+      statusPill.className = 'status-live-pill';
+      statusText.textContent = `Server Core v2.4 • Geofence ${this.#cfg.radius_meter ?? 15}m Aktif`;
+    }
+    const actionsEl = document.querySelector('#topbar-page-actions');
+    if (actionsEl) {
+      actionsEl.innerHTML = `<button type="button" class="btn-secondary btn-sm" id="btn-back-hrd">← Kembali ke Panel HRD</button>`;
+      actionsEl.querySelector('#btn-back-hrd')?.addEventListener('click', () => this.#navigate?.('/hrd/monitoring'));
+    }
+
+    this.container.querySelectorAll('.cfg-pol-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#selectedPolicy = btn.dataset.pol;
+        this.mount();
+      });
+    });
+
     this.container.querySelector('#cfg-gps-now')?.addEventListener('click', () => {
       if (!navigator.geolocation) return Toast.warning('GPS browser tidak tersedia.');
       navigator.geolocation.getCurrentPosition(

@@ -2,7 +2,8 @@ import { BaseComponent } from './BaseComponent.js';
 import { Formatters } from '../core/Formatters.js';
 
 /**
- * Shell layout utama: Left Dock (navigasi berbasis role) + Topbar + Slot konten halaman.
+ * Shell layout utama 1:1 Figma Attendify:
+ * Left Dock (ikon rounded + logo bulat lime) + Topbar 2 tingkat (Breadcrumb/Status Pill + Uppercase Title Row).
  */
 export class AppShell extends BaseComponent {
   #onNavigate;
@@ -17,44 +18,61 @@ export class AppShell extends BaseComponent {
 
   static getMenuForRole(role) {
     const karyawanMenu = [
-      { route: '/dashboard', label: 'Presensi GPS (Layar 02)', icon: 'gps' },
-      { route: '/history', label: 'Riwayat Presensi (Layar 02B)', icon: 'history' },
-      { route: '/leaves', label: 'Cuti & Izin SKD (Layar 05)', icon: 'calendar' },
-      { route: '/correction', label: 'Koreksi & Lembur (Layar 10)', icon: 'clock' }
+      { route: '/dashboard', label: 'Dashboard Presensi GPS', icon: 'grid' },
+      { route: '/history', label: 'Riwayat Presensi', icon: 'history' },
+      { route: '/leaves', label: 'Pengajuan Izin & Cuti', icon: 'calendar' },
+      { route: '/correction', label: 'Profil & Koreksi Presensi', icon: 'user' }
     ];
 
     if (role !== 'hrd') return karyawanMenu;
 
     return [
-      { route: '/hrd/monitoring', label: 'Monitoring HRD (Layar 03)', icon: 'radar' },
-      { route: '/hrd/employees', label: 'Data Karyawan (Layar 04)', icon: 'users' },
-      { route: '/hrd/approvals', label: 'Approval Cuti/Izin (Layar 07)', icon: 'check' },
-      { route: '/hrd/divisions', label: 'Manajemen Divisi (Layar 08)', icon: 'layers' },
-      { route: '/hrd/reports', label: 'Rekap & Ekspor (Layar 06)', icon: 'chart' },
-      { route: '/hrd/settings', label: 'Pengaturan Geofence (Layar 11)', icon: 'settings' },
-      { route: '/dashboard', label: 'Presensi Pribadi', icon: 'gps' }
+      { route: '/hrd/monitoring', label: 'Monitoring Presensi HRD', icon: 'pulse' },
+      { route: '/hrd/employees', label: 'Manajemen Data Karyawan', icon: 'users' },
+      { route: '/hrd/approvals', label: 'Persetujuan Izin & Cuti', icon: 'calendar' },
+      { route: '/hrd/reports', label: 'Rekapitulasi & Laporan', icon: 'chart' },
+      { route: '/hrd/divisions', label: 'Manajemen Divisi', icon: 'layers' },
+      { route: '/hrd/settings', label: 'Pengaturan Sistem & Geofence', icon: 'settings' },
+      { route: '/dashboard', label: 'Presensi Pribadi', icon: 'grid' }
     ];
   }
 
   static iconSvg(name) {
     const icons = {
-      gps: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-7-5.5-7-12a7 7 0 1 1 14 0c0 6.5-7 12-7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-      history: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
-      calendar: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
-      clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
-      radar: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>',
-      users: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-      check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-      layers: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg>',
-      chart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>',
-      settings: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+      grid: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+      history: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      calendar: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+      user: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+      pulse: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+      users: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      layers: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg>',
+      chart: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>',
+      settings: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
       logout: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>'
     };
     return icons[name] || '';
   }
 
+  static getBreadcrumb(route, role) {
+    const map = {
+      '/dashboard': ['Attendify', 'Presensi Mandiri Karyawan'],
+      '/history': ['Attendify', 'Presensi Mandiri', 'Riwayat Presensi'],
+      '/leaves': ['Attendify', 'Presensi Mandiri', 'Pengajuan Izin & Cuti'],
+      '/correction': ['Attendify', 'Presensi Mandiri', 'Profil & Koreksi Presensi'],
+      '/profile': ['Attendify', role === 'hrd' ? 'Panel Admin HRD' : 'Presensi Mandiri', 'Profil Akun'],
+      '/hrd/monitoring': ['Attendify', 'Panel Admin HRD', 'Monitoring Live Presensi'],
+      '/hrd/employees': ['Attendify', 'Panel HRD', 'Manajemen Data Karyawan'],
+      '/hrd/approvals': ['Attendify', 'Panel HRD', 'Persetujuan Izin & Cuti'],
+      '/hrd/divisions': ['Attendify', 'Panel HRD', 'Manajemen Data Divisi'],
+      '/hrd/reports': ['Attendify', 'Panel HRD', 'Rekapitulasi & Ekspor Laporan'],
+      '/hrd/settings': ['Attendify', 'Panel Admin HRD', 'Pengaturan Sistem & Geofence']
+    };
+    return map[route] || ['Attendify', 'Sistem Presensi'];
+  }
+
   render({ user, currentRoute, pageTitle, pageSubtitle }) {
     const menus = AppShell.getMenuForRole(user?.role);
+    const crumbs = AppShell.getBreadcrumb(currentRoute, user?.role);
     const initials = (user?.nama || 'AT')
       .split(' ')
       .slice(0, 2)
@@ -62,10 +80,23 @@ export class AppShell extends BaseComponent {
       .join('')
       .toUpperCase();
 
+    const subRoleLabel =
+      user?.role === 'hrd'
+        ? `${user?.jabatan || 'HR Admin Lead'} • FIK UPNVJ`
+        : `${user?.jabatan || 'Karyawan'} • ${user?.division?.kode?.replace('DIV-', '') || 'SDM'} (${user?.nip || ''})`;
+
+    const todayStr = new Date().toLocaleDateString('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
     return `
       <div class="app-shell">
         <aside class="left-dock">
-          <div class="dock-brand" title="Attendify HRIS">A</div>
+          <div class="dock-brand" id="dock-brand-home" title="Attendify HRIS">A</div>
           <nav class="dock-nav" aria-label="Menu Utama">
             ${menus
               .map(
@@ -90,22 +121,47 @@ export class AppShell extends BaseComponent {
         </aside>
 
         <div class="main-workspace">
-          <header class="topbar">
-            <div class="topbar-title-group">
-              <h1>${Formatters.escapeHtml(pageTitle || 'Attendify')}</h1>
-              <p>${Formatters.escapeHtml(pageSubtitle || 'Sistem Presensi GPS Geofencing & HRIS Terpadu')}</p>
-            </div>
-            <div class="topbar-actions">
-              <div class="clock-pill">
-                <span>WIB</span>
-                <strong id="topbar-live-clock">--:--:--</strong>
-              </div>
-              <div class="user-chip" id="topbar-profile-btn" title="Lihat Profil & Hak Akses RBAC">
-                <div class="avatar-circle">${Formatters.escapeHtml(initials)}</div>
-                <div class="user-chip-meta">
-                  <strong>${Formatters.escapeHtml(user?.nama || '-')}</strong>
-                  <span>${Formatters.escapeHtml(user?.role === 'hrd' ? 'Admin HRD' : user?.jabatan || 'Karyawan')} • ${Formatters.escapeHtml(user?.nip || '')}</span>
+          <header class="topbar-shell">
+            <div class="topbar-utility">
+              <div class="topbar-left-pills">
+                <div class="breadcrumb-pill">
+                  ${crumbs
+                    .map((c, idx) =>
+                      idx === crumbs.length - 1
+                        ? `<span class="crumb-current">${Formatters.escapeHtml(c)}</span>`
+                        : `<span>${Formatters.escapeHtml(c)}</span><span class="crumb-sep">›</span>`
+                    )
+                    .join('')}
                 </div>
+                ${
+                  currentRoute === '/dashboard'
+                    ? '<div class="shift-pill">Shift Reguler: 08:00 - 17:00 WIB</div>'
+                    : ''
+                }
+              </div>
+
+              <div class="topbar-actions">
+                <div class="status-live-pill" id="topbar-status-pill">
+                  <span class="status-live-dot"></span>
+                  <span id="topbar-status-text">WIB <strong id="topbar-live-clock" style="font-variant-numeric:tabular-nums;">--:--:--</strong></span>
+                </div>
+                <div class="user-chip" id="topbar-profile-btn" title="Lihat Profil & Hak Akses RBAC">
+                  <div class="avatar-circle">${Formatters.escapeHtml(initials)}</div>
+                  <div class="user-chip-meta">
+                    <strong>${Formatters.escapeHtml(user?.nama || '-')}</strong>
+                    <span>${Formatters.escapeHtml(subRoleLabel)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="page-header-row">
+              <div class="topbar-title-group">
+                <h1>${Formatters.escapeHtml(pageTitle || 'ATTENDIFY')}</h1>
+                <p>${Formatters.escapeHtml(pageSubtitle || 'Sistem Presensi GPS Geofencing & HRIS Terpadu')}</p>
+              </div>
+              <div class="page-header-actions" id="topbar-page-actions">
+                <div class="date-chip">📅 ${Formatters.escapeHtml(todayStr)}</div>
               </div>
             </div>
           </header>
@@ -117,6 +173,10 @@ export class AppShell extends BaseComponent {
   }
 
   bindEvents() {
+    this.container.querySelector('#dock-brand-home')?.addEventListener('click', () => {
+      const firstBtn = this.container.querySelector('.dock-nav [data-route]');
+      if (firstBtn) this.#onNavigate(firstBtn.dataset.route);
+    });
     this.container.querySelectorAll('[data-route]').forEach((btn) => {
       btn.addEventListener('click', () => this.#onNavigate(btn.dataset.route));
     });
@@ -125,15 +185,17 @@ export class AppShell extends BaseComponent {
 
     if (this.#clockTimer) clearInterval(this.#clockTimer);
     const updateClock = () => {
-      const el = document.querySelector('#topbar-live-clock');
-      if (!el) return;
-      el.textContent = new Date().toLocaleTimeString('id-ID', {
+      const nowStr = new Date().toLocaleTimeString('id-ID', {
         timeZone: 'Asia/Jakarta',
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
         hour12: false
       });
+      const el = document.querySelector('#topbar-live-clock');
+      if (el) el.textContent = nowStr;
+      const heroEl = document.querySelector('#hero-live-clock');
+      if (heroEl) heroEl.textContent = nowStr;
     };
     updateClock();
     this.#clockTimer = setInterval(updateClock, 1000);

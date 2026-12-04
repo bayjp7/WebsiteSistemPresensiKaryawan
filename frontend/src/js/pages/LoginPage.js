@@ -46,7 +46,6 @@ export class LoginPage extends BaseComponent {
   render() {
     const isKaryawan = this.#activePortal === 'karyawan';
     const current = isKaryawan ? this.#portals.karyawan : this.#portals.hrd;
-    const other = isKaryawan ? this.#portals.hrd : this.#portals.karyawan;
 
     return `
       <div class="login-wrapper">
@@ -146,11 +145,7 @@ export class LoginPage extends BaseComponent {
               </button>
 
               <button type="button" class="btn-secondary" id="alt-portal-login-btn" style="width:100%;padding:11px 18px;border-radius:12px;">
-                ${
-                  isKaryawan
-                    ? `Masuk sebagai Admin HRD (${Formatters.escapeHtml(other.nama)}) →`
-                    : `Masuk sebagai Karyawan (${Formatters.escapeHtml(other.nama)}) →`
-                }
+                ${isKaryawan ? 'Masuk sebagai Admin HRD →' : 'Masuk sebagai Karyawan →'}
               </button>
             </form>
           </div>
@@ -229,10 +224,10 @@ export class LoginPage extends BaseComponent {
       await executeLogin(idInput.value, pwInput.value);
     });
 
-    this.container.querySelector('#alt-portal-login-btn')?.addEventListener('click', async () => {
-      const targetPortal = this.#activePortal === 'karyawan' ? 'hrd' : 'karyawan';
-      const acc = this.#portals[targetPortal];
-      await executeLogin(acc.email, 'attendify123');
+    this.container.querySelector('#alt-portal-login-btn')?.addEventListener('click', () => {
+      this.#activePortal = this.#activePortal === 'karyawan' ? 'hrd' : 'karyawan';
+      this.mount();
+      this.container.querySelector('#login-identifier')?.focus();
     });
   }
 }

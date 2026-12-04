@@ -3,19 +3,22 @@ import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
 /**
- * Layar 04 (Manajemen Data Karyawan HRD) & Layar 04 Modal (Tambah/Edit Karyawan).
+ * Layar 04 (Manajemen Data Karyawan) & Layar 04 Modal (Tambah/Edit Karyawan Baru) — Figma 1:1.
  */
 export class EmployeesPage extends BaseComponent {
   #api;
   #modal;
+  #navigate;
   #employees = [];
+  #allEmployees = [];
   #divisions = [];
   #filters = { search: '', divisionId: 'semua', statusAkun: 'semua' };
 
-  constructor(selector, { api, modal }) {
+  constructor(selector, { api, modal, navigate }) {
     super(selector);
     this.#api = api;
     this.#modal = modal;
+    this.#navigate = navigate;
   }
 
   async loadAndMount() {
@@ -25,11 +28,13 @@ export class EmployeesPage extends BaseComponent {
       if (this.#filters.divisionId !== 'semua') params.set('divisionId', this.#filters.divisionId);
       if (this.#filters.statusAkun !== 'semua') params.set('statusAkun', this.#filters.statusAkun);
 
-      const [empRes, divRes] = await Promise.all([
+      const [empRes, allRes, divRes] = await Promise.all([
         this.#api.get(`/employees?${params.toString()}`),
+        this.#api.get('/employees'),
         this.#api.get('/divisions')
       ]);
       this.#employees = empRes.data || [];
+      this.#allEmployees = allRes.data || [];
       this.#divisions = divRes.data || [];
     } catch (err) {
       Toast.error(err.message);
@@ -38,46 +43,103 @@ export class EmployeesPage extends BaseComponent {
   }
 
   render() {
+    const total = this.#allEmployees.length;
+    const tetap = this.#allEmployees.filter((e) => e.tipe_ikatan === 'tetap').length;
+    const kontrak = total - tetap;
+    const tetapPct = total ? ((tetap / total) * 100).toFixed(1) : '0.0';
+    const kontrakPct = total ? ((kontrak / total) * 100).toFixed(1) : '0.0';
+
+    const aktifCount = this.#allEmployees.filter((e) => e.status_akun === 'aktif').length;
+    const cutiCount = this.#allEmployees.filter((e) => e.status_akun === 'cuti').length;
+    const dinasCount = this.#allEmployees.filter((e) => e.status_akun === 'dinas_luar').length;
+
     return `
+      <!-- 4 KPI CARDS (FIGMA 04) -->
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">TOTAL KARYAWAN</span>
+            <span class="badge badge-muted" style="font-size:10px;">Induk SDM</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${total}</span>
+            <span class="kpi-unit">Orang</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">KARYAWAN TETAP</span>
+            <span class="badge badge-lime" style="font-size:10px;">${tetapPct}% Tetap</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${tetap}</span>
+            <span class="kpi-unit">Orang</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">KONTRAK / MAGANG</span>
+            <span class="badge badge-amber" style="font-size:10px;">${kontrakPct}% PKWT</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${kontrak}</span>
+            <span class="kpi-unit">Orang</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">TOTAL DIVISI</span>
+            <span class="badge badge-muted" style="font-size:10px;">${this.#divisions.map((d) => d.kode.replace('DIV-', '')).slice(0, 4).join(', ')}</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${this.#divisions.length}</span>
+            <span class="kpi-unit">Divisi</span>
+          </div>
+        </div>
+      </div>
+
       <section class="card">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Direktori Karyawan & Akun (${this.#employees.length})</h2>
-            <p class="card-subtitle">Kelola profil, divisi, tipe ikatan kerja, dan kuota cuti tahunan</p>
-          </div>
           <div class="filter-bar">
-            <input id="emp-search" class="form-control" placeholder="Cari NIP / Nama / Jabatan..." value="${Formatters.escapeHtml(this.#filters.search)}" />
+            <input id="emp-search" class="form-control" style="min-width:265px;" placeholder="🔍 Cari nama karyawan atau NIP..." value="${Formatters.escapeHtml(this.#filters.search)}" />
             <select id="emp-div-filter" class="form-control">
               <option value="semua">Semua Divisi</option>
               ${this.#divisions
                 .map(
-                  (d) => `<option value="${d.id}" ${this.#filters.divisionId === d.id ? 'selected' : ''}>${Formatters.escapeHtml(d.kode)}</option>`
+                  (d) => `<option value="${d.id}" ${this.#filters.divisionId === d.id ? 'selected' : ''}>${Formatters.escapeHtml(d.kode)} — ${Formatters.escapeHtml(d.nama)}</option>`
                 )
                 .join('')}
             </select>
-            <select id="emp-status-filter" class="form-control">
-              <option value="semua" ${this.#filters.statusAkun === 'semua' ? 'selected' : ''}>Semua Status</option>
-              <option value="aktif" ${this.#filters.statusAkun === 'aktif' ? 'selected' : ''}>Aktif</option>
-              <option value="cuti" ${this.#filters.statusAkun === 'cuti' ? 'selected' : ''}>Sedang Cuti</option>
-              <option value="nonaktif" ${this.#filters.statusAkun === 'nonaktif' ? 'selected' : ''}>Nonaktif</option>
-            </select>
-            <button type="button" class="btn-lime btn-sm" id="btn-add-emp">+ Tambah Karyawan</button>
+          </div>
+          <div class="pill-tabs">
+            ${[
+              ['semua', `Semua (${total})`],
+              ['aktif', `Aktif (${aktifCount})`],
+              ['cuti', `Cuti (${cutiCount})`],
+              ['dinas_luar', `Dinas Luar (${dinasCount})`]
+            ]
+              .map(
+                ([val, label]) => `
+              <button type="button" class="pill-tab-btn ${this.#filters.statusAkun === val ? 'active' : ''}" data-emp-status="${val}">${label}</button>
+            `
+              )
+              .join('')}
           </div>
         </div>
 
         ${
           this.#employees.length
             ? `
-          <div class="table-wrap">
-            <table class="data-table">
+          <div class="figma-table-wrap">
+            <table class="figma-table">
               <thead>
                 <tr>
-                  <th>NIP & Nama</th>
-                  <th>Divisi & Jabatan</th>
-                  <th>Ikatan / Role</th>
-                  <th>Sisa Cuti</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
+                  <th>KARYAWAN</th>
+                  <th>NIP</th>
+                  <th>DIVISI & JABATAN</th>
+                  <th>TIPE</th>
+                  <th>STATUS AKUN</th>
+                  <th>AKSI (CRUD)</th>
                 </tr>
               </thead>
               <tbody>
@@ -86,21 +148,30 @@ export class EmployeesPage extends BaseComponent {
                     (e, idx) => `
                   <tr>
                     <td>
-                      <strong>${Formatters.escapeHtml(e.nama)}</strong><br/>
-                      <span style="font-size:11px;color:var(--text-muted);">${Formatters.escapeHtml(e.nip)} • ${Formatters.escapeHtml(e.email)}</span>
+                      <div style="display:flex;align-items:center;gap:10px;">
+                        <div class="avatar-table">${Formatters.initials(e.nama)}</div>
+                        <div>
+                          <strong>${Formatters.escapeHtml(e.nama)}</strong><br/>
+                          <span style="font-size:11px;color:var(--text-muted);">${Formatters.escapeHtml(e.email)}</span>
+                        </div>
+                      </div>
                     </td>
+                    <td style="font-variant-numeric:tabular-nums;">${Formatters.escapeHtml(e.nip)}</td>
                     <td>
-                      ${Formatters.escapeHtml(e.division?.nama || '-')}<br/>
-                      <span style="font-size:11px;color:var(--text-secondary);">${Formatters.escapeHtml(e.jabatan)}</span>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        ${Formatters.divisionBadge(e.division?.kode || 'SDM')}
+                        <span>${Formatters.escapeHtml(e.jabatan)}</span>
+                      </div>
                     </td>
-                    <td>
-                      <span class="badge badge-muted">${Formatters.escapeHtml(e.tipe_ikatan)}</span>
-                      <span class="badge ${e.role === 'hrd' ? 'badge-lime' : 'badge-sky'}">${e.role.toUpperCase()}</span>
+                    <td style="color:var(--text-secondary);">
+                      ${e.tipe_ikatan === 'tetap' ? 'Karyawan Tetap' : e.tipe_ikatan === 'magang' ? 'Magang' : 'Kontrak'}
                     </td>
-                    <td>${Math.max(0, (e.kuota_cuti_tahunan ?? 12) - (e.kuota_cuti_terpakai ?? 0))} / ${e.kuota_cuti_tahunan ?? 12} Hari</td>
                     <td>${Formatters.statusBadge(e.status_akun)}</td>
                     <td>
-                      <button type="button" class="btn-secondary btn-sm btn-edit-emp" data-index="${idx}">Edit</button>
+                      <div style="display:flex;gap:6px;">
+                        <button type="button" class="btn-secondary btn-sm btn-detail-emp" data-index="${idx}">Detail</button>
+                        <button type="button" class="btn-secondary btn-sm btn-edit-emp" data-index="${idx}">Edit</button>
+                      </div>
                     </td>
                   </tr>
                 `
@@ -108,6 +179,9 @@ export class EmployeesPage extends BaseComponent {
                   .join('')}
               </tbody>
             </table>
+          </div>
+          <div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);">
+            Menampilkan ${this.#employees.length} dari ${total} total karyawan terdaftar (${this.#divisions.length} Divisi)
           </div>
         `
             : '<div class="empty-state">Tidak ada data karyawan yang cocok.</div>'
@@ -117,6 +191,16 @@ export class EmployeesPage extends BaseComponent {
   }
 
   bindEvents() {
+    const actionsEl = document.querySelector('#topbar-page-actions');
+    if (actionsEl) {
+      actionsEl.innerHTML = `
+        <button type="button" class="btn-secondary btn-sm" id="btn-go-divisions">📚 Kelola Divisi</button>
+        <button type="button" class="btn-lime btn-sm" id="btn-add-emp">+ Tambah Karyawan Baru</button>
+      `;
+      actionsEl.querySelector('#btn-go-divisions')?.addEventListener('click', () => this.#navigate?.('/hrd/divisions'));
+      actionsEl.querySelector('#btn-add-emp')?.addEventListener('click', () => this.#openEmployeeModal(null));
+    }
+
     this.container.querySelector('#emp-search')?.addEventListener('change', (e) => {
       this.#filters.search = e.target.value;
       this.loadAndMount();
@@ -125,11 +209,40 @@ export class EmployeesPage extends BaseComponent {
       this.#filters.divisionId = e.target.value;
       this.loadAndMount();
     });
-    this.container.querySelector('#emp-status-filter')?.addEventListener('change', (e) => {
-      this.#filters.statusAkun = e.target.value;
-      this.loadAndMount();
+    this.container.querySelectorAll('[data-emp-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.#filters.statusAkun = btn.dataset.empStatus;
+        this.loadAndMount();
+      });
     });
-    this.container.querySelector('#btn-add-emp')?.addEventListener('click', () => this.#openEmployeeModal(null));
+
+    this.container.querySelectorAll('.btn-detail-emp').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const emp = this.#employees[Number(btn.dataset.index)];
+        if (!emp) return;
+        const sisa = Math.max(0, (emp.kuota_cuti_tahunan ?? 12) - (emp.kuota_cuti_terpakai ?? 0));
+        this.#modal.open({
+          title: `Detail Data Karyawan`,
+          subtitle: `${emp.nama} • NIP ${emp.nip}`,
+          bodyHtml: `
+            <div class="form-grid">
+              <div class="grid-2">
+                <div class="form-group"><span class="form-label">Email Kantor</span><div class="form-control">${Formatters.escapeHtml(emp.email)}</div></div>
+                <div class="form-group"><span class="form-label">Divisi</span><div class="form-control">${Formatters.escapeHtml(emp.division?.nama || '-')}</div></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><span class="form-label">Jabatan</span><div class="form-control">${Formatters.escapeHtml(emp.jabatan)}</div></div>
+                <div class="form-group"><span class="form-label">Sisa Kuota Cuti</span><div class="lime-value-box">${sisa} / ${emp.kuota_cuti_tahunan ?? 12} Hari</div></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><span class="form-label">Role Akses</span><div class="form-control">${emp.role === 'hrd' ? 'HRD (Admin)' : 'Karyawan'}</div></div>
+                <div class="form-group"><span class="form-label">Status Akun</span><div class="form-control">${Formatters.statusBadge(emp.status_akun)}</div></div>
+              </div>
+            </div>
+          `
+        });
+      });
+    });
 
     this.container.querySelectorAll('.btn-edit-emp').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -141,35 +254,20 @@ export class EmployeesPage extends BaseComponent {
 
   #openEmployeeModal(emp) {
     const isEdit = Boolean(emp);
+    let selectedRole = emp?.role || 'karyawan';
+
     this.#modal.open({
-      title: isEdit ? `Edit Karyawan — ${emp.nama}` : 'Tambah Karyawan Baru (Layar 04 Modal)',
+      title: isEdit ? `Edit Data Karyawan` : 'Tambah Karyawan Baru',
+      subtitle: 'Lengkapi data master karyawan & hak akses sistem Attendify.',
       bodyHtml: `
-        <form id="emp-modal-form" class="form-grid">
-          <div class="grid-2">
+        <form id="emp-modal-form" class="form-grid" style="gap:14px;">
+          <div class="grid-2" style="gap:12px;">
             <div class="form-group">
-              <label class="form-label" for="m-nip">NIP (8–15 Digit)</label>
-              <input id="m-nip" class="form-control" value="${Formatters.escapeHtml(emp?.nip || '')}" required />
+              <label class="form-label" for="m-nip">NIP (Nomor Induk Pegawai)</label>
+              <input id="m-nip" class="form-control" value="${Formatters.escapeHtml(emp?.nip || '')}" placeholder="2510511162" required />
             </div>
             <div class="form-group">
-              <label class="form-label" for="m-nama">Nama Lengkap</label>
-              <input id="m-nama" class="form-control" value="${Formatters.escapeHtml(emp?.nama || '')}" required />
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="m-email">Email Kantor</label>
-              <input id="m-email" type="email" class="form-control" value="${Formatters.escapeHtml(emp?.email || '')}" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="m-jabatan">Jabatan</label>
-              <input id="m-jabatan" class="form-control" value="${Formatters.escapeHtml(emp?.jabatan || '')}" required />
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="m-divisi">Divisi</label>
+              <label class="form-label" for="m-divisi">Divisi Penempatan</label>
               <select id="m-divisi" class="form-control">
                 <option value="">-- Pilih Divisi --</option>
                 ${this.#divisions
@@ -179,24 +277,34 @@ export class EmployeesPage extends BaseComponent {
                   .join('')}
               </select>
             </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="m-nama">Nama Lengkap Karyawan</label>
+            <input id="m-nama" class="form-control" value="${Formatters.escapeHtml(emp?.nama || '')}" placeholder="Budi Santoso, S.Kom" required />
+          </div>
+
+          <div class="grid-2" style="gap:12px;">
             <div class="form-group">
-              <label class="form-label" for="m-ikatan">Tipe Ikatan</label>
+              <label class="form-label" for="m-jabatan">Jabatan / Posisi Struktural</label>
+              <input id="m-jabatan" class="form-control" value="${Formatters.escapeHtml(emp?.jabatan || '')}" placeholder="Backend Developer" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="m-ikatan">Tipe Ikatan Kerja</label>
               <select id="m-ikatan" class="form-control">
-                <option value="tetap" ${emp?.tipe_ikatan === 'tetap' ? 'selected' : ''}>Tetap</option>
-                <option value="kontrak" ${emp?.tipe_ikatan === 'kontrak' ? 'selected' : ''}>Kontrak</option>
+                <option value="tetap" ${emp?.tipe_ikatan === 'tetap' ? 'selected' : ''}>Karyawan Tetap (PKWTT)</option>
+                <option value="kontrak" ${emp?.tipe_ikatan === 'kontrak' ? 'selected' : ''}>Kontrak (PKWT)</option>
                 <option value="magang" ${emp?.tipe_ikatan === 'magang' ? 'selected' : ''}>Magang</option>
               </select>
             </div>
           </div>
 
-          <div class="grid-3">
-            <div class="form-group">
-              <label class="form-label" for="m-role">Role</label>
-              <select id="m-role" class="form-control">
-                <option value="karyawan" ${emp?.role === 'karyawan' ? 'selected' : ''}>Karyawan</option>
-                <option value="hrd" ${emp?.role === 'hrd' ? 'selected' : ''}>Admin HRD</option>
-              </select>
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="m-email">Email Kantor Resmi</label>
+            <input id="m-email" type="email" class="form-control" value="${Formatters.escapeHtml(emp?.email || '')}" placeholder="nama@attendify.id" required />
+          </div>
+
+          <div class="grid-2" style="gap:12px;">
             <div class="form-group">
               <label class="form-label" for="m-kuota">Kuota Cuti (Hari)</label>
               <input id="m-kuota" type="number" min="0" max="30" class="form-control" value="${emp?.kuota_cuti_tahunan ?? 12}" />
@@ -212,10 +320,37 @@ export class EmployeesPage extends BaseComponent {
             </div>
           </div>
 
-          <button type="submit" class="btn-lime">${isEdit ? 'Simpan Perubahan' : 'Simpan Karyawan Baru'}</button>
+          <div class="form-group">
+            <label class="form-label">Role & Hak Akses Sistem</label>
+            <input type="hidden" id="m-role" value="${selectedRole}" />
+            <div class="grid-2" style="gap:10px;">
+              <button type="button" class="portal-option emp-role-btn ${selectedRole === 'karyawan' ? 'active' : ''}" data-role="karyawan">
+                <div class="portal-option-title"><span class="portal-radio-dot"></span><span>Role: Karyawan</span></div>
+                <div class="portal-option-sub">Akses mandiri & presensi GPS</div>
+              </button>
+              <button type="button" class="portal-option emp-role-btn ${selectedRole === 'hrd' ? 'active' : ''}" data-role="hrd">
+                <div class="portal-option-title"><span class="portal-radio-dot"></span><span>Role: HRD (Admin)</span></div>
+                <div class="portal-option-sub">Akses CRUD master data & approval</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="modal-footer-center">
+            <button type="button" class="btn-secondary" id="emp-cancel-btn">× Batal</button>
+            <button type="submit" class="btn-lime">✓ ${isEdit ? 'Simpan Perubahan' : 'Simpan Data Karyawan'}</button>
+          </div>
         </form>
       `,
       onMounted: (bodyEl, modal) => {
+        bodyEl.querySelector('#emp-cancel-btn')?.addEventListener('click', () => modal.close());
+        bodyEl.querySelectorAll('.emp-role-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedRole = btn.dataset.role;
+            bodyEl.querySelector('#m-role').value = selectedRole;
+            bodyEl.querySelectorAll('.emp-role-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          });
+        });
+
         bodyEl.querySelector('#emp-modal-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const payload = {

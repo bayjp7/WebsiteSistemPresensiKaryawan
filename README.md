@@ -2,7 +2,7 @@
 
 Proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Implementasi website presensi modern fullstack berbasis desain Figma **Attendify** (15 Layar interaktif, Design Tokens, & Pure OOP Architecture).
 
-* **Branch Aktif**: `feat/fullstack1.0-presensi-gps` *(Melanjutkan fondasi dari `feat/langkah-1-fondasi`)*
+* **Branch Aktif**: `style/figma-ui-polishing` *(Melanjutkan dari `feat/fullstack1.0-presensi-gps`)*
 * **Frontend**: HTML5, Vanilla CSS3 (Figma Design Tokens & Fluid CSS Layout), Vanilla JavaScript ES6+ Modules (OOP Component & Page Controller Architecture)
 * **Backend**: Node.js & Express (Pure JavaScript ES6+ OOP: Controller, Service, Repository, Domain Models, Custom Exceptions, Geofencing Formula)
 * **Database & BaaS**: Supabase PostgreSQL (DDL Relasional, Geofence Config, RLS, Grants, Trigger, View Rekap)
@@ -10,28 +10,29 @@ Proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Implementasi website pre
 
 ---
 
-## Fitur Utama pada Branch `feat/fullstack1.0-presensi-gps`
+## Fitur Utama pada Branch `style/figma-ui-polishing`
 
-### 1. Sistem Presensi GPS 3 Mode Dinamis
+Melanjutkan seluruh fungsionalitas inti dari `feat/fullstack1.0-presensi-gps` dengan penyelarasan visual penuh 1:1 terhadap desain Figma **Attendify** (`uas pbo`):
+
+### 1. Polishing UI/UX 1:1 Figma Seluruh Layar (Karyawan & Admin HRD)
+- **AppShell & Navigasi Left Dock**: Logo bulat lime `A`, tombol ikon rounded dengan active border lime, tooltip bersih tanpa label angka layar, serta Topbar 2 tingkat (baris breadcrumb + status live pill + avatar bulat lime, diikuti baris judul uppercase & tombol aksi kontekstual).
+- **Dashboard Karyawan & Radar Geofencing SVG**: Tata letak 2 kolom asimetris dengan jam digital real-time besar, 3 mode presensi sinkron HRD (`WFO`, `Hybrid`, `WFH`), radar geofencing SVG konsentris berbasis jarak Haversine nyata, 4 KPI card ber-badge, dan tabel *floating-row* riwayat 5 hari terakhir.
+- **Form Pengajuan Cuti/SKD, Koreksi & Pengaturan HRD**: Layout 2 kolom dengan kartu kategori radio interaktif, kotak durasi/lembur berbingkai lime, serta sidebar kanan dengan *segmented progress bar* 3 warna dan kartu ketentuan SOP.
+- **Panel Admin HRD & Modal Interaktif**: Monitoring HRD (Kehadiran per Divisi, Radar Geofence Kantor, Stream Log + Modal Detail GPS), Data Karyawan + Modal Tambah/Edit, Persetujuan Izin & Cuti, Rekapitulasi Laporan ber-progress bar, dan Manajemen Divisi + Modal Tambah/Edit.
+- **Pemilih Tanggal Dropdown (`DatePickerHelper`)**: Seluruh input tanggal dan bulan di seluruh form & filter kini menggunakan dropdown **Tanggal (1–31)**, **Bulan (Januari–Desember)**, dan **Tahun** (tanpa mengetik manual), dengan penyesuaian otomatis jumlah hari per bulan.
+- **Switch Portal Login Bersih**: Tombol beralih portal di halaman Login (`Masuk sebagai Admin HRD →` / `Masuk sebagai Karyawan →`) bebas nama akun hardcode dan langsung mengarahkan ke form login portal tujuan.
+
+### 2. Sistem Presensi GPS 3 Mode Dinamis (Dipertahankan)
 Sistem presensi mendukung 3 mode kerja yang dikontrol langsung oleh Admin HRD dan terintegrasi otomatis ke portal presensi Karyawan:
 1. **WFO (Work From Office - Ketat)**:
-   - Presensi wajib berada di dalam area geofence kantor resmi.
-   - Lokasi default kantor: **Fakultas Ilmu Komputer UPN Veteran Jakarta (UPNVJ)** pada koordinat `-6.316082, 106.7949605` dengan radius batas toleransi 50 meter.
+   - Presensi wajib berada di dalam area geofence kantor resmi **Fakultas Ilmu Komputer UPN Veteran Jakarta (UPNVJ)** pada koordinat `-6.316082, 106.7949605`.
    - Presensi di luar radius akan ditolak otomatis oleh sistem backend.
 2. **Hybrid (Fleksibel & Terverifikasi)**:
    - Karyawan memilih opsi lokasi saat presensi: **Di Kantor**, **Dinas Luar**, atau **Di Rumah**.
-   - **Di Kantor**: Validasi geofencing kantor berlaku seperti biasa tanpa memerlukan perizinan tambahan.
-   - **Dinas Luar & Di Rumah**: Presensi di luar kantor menggunakan GPS perangkat **hanya diterima jika izin telah dikonfirmasi/disetujui (Approved) oleh Admin HRD** pada panel approval. Jika belum disetujui, presensi akan ditolak dengan notifikasi khusus.
+   - **Di Kantor**: Validasi geofencing kantor berlaku tanpa memerlukan perizinan tambahan.
+   - **Dinas Luar & Di Rumah**: Presensi di luar kantor menggunakan GPS perangkat **hanya diterima jika izin telah dikonfirmasi/disetujui (Approved) oleh Admin HRD** pada panel monitoring/approval.
 3. **WFH (Work From Home - Bebas)**:
-   - Karyawan dapat melakukan presensi dari mana saja menggunakan koordinat GPS perangkat terkini tanpa batasan jarak geofence kantor.
-
-### 2. Sumber GPS Perangkat Asli (*Real Geolocation*)
-- Menggunakan API bawaan peramban `navigator.geolocation.getCurrentPosition` dengan opsi akurasi tinggi (`enableHighAccuracy: true`).
-- Menghapus simulasi mock GPS buatan; koordinat presensi mencerminkan posisi fisik perangkat pengguna yang sebenarnya.
-
-### 3. Tampilan Login Dual Portal Figma 1:1
-- Desain login presisi sesuai Figma: latar gradien hijau khas Attendify, ornamen lingkaran hitam tumpang tindih (*overlapping circles*) di sudut kiri bawah, dan kartu akses ganda (*dual access portal*).
-- Pilihan instan antara **Portal Karyawan** dan **Panel Admin HRD** lengkap dengan *credential quick-fill* untuk kemudahan pengujian.
+   - Karyawan dapat melakukan presensi dari mana saja menggunakan koordinat GPS perangkat terkini (`navigator.geolocation`) tanpa batasan jarak geofence kantor.
 
 ---
 
@@ -69,7 +70,7 @@ WebsiteSistemPresensiKaryawan/
     └── src/
         └── js/
             ├── core/             # ApiClient, Toast notification, Modal manager, Formatters
-            ├── components/       # BaseComponent (Abstract Class UI)
+            ├── components/       # BaseComponent, AppShell, Modal, Toast, DatePickerHelper
             └── pages/            # Page Controller per tampilan:
                 ├── LoginPage.js              # Layar 01 - Login Dual Portal Attendify
                 ├── EmployeeDashboardPage.js  # Layar 02 - Dashboard Karyawan (3 Mode Presensi GPS)
@@ -137,8 +138,8 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 | :---: | :--- | :--- | :---: |
 | **0** | `main` | Branch utama produksi / rilis stabil final | Aktif |
 | **1** | `feat/langkah-1-fondasi` | DDL Schema Supabase, Relasi OOP, Class Diagram, dan Scaffold Proyek | Selesai |
-| **2** | `feat/fullstack1.0-presensi-gps` | Backend REST API OOP, UI Figma 1:1 (Login), Presensi Real GPS 3 Mode (WFO/Hybrid/WFH), Koordinat FIK UPNVJ, Integrasi Konfirmasi HRD | **Selesai (Aktif)** |
-| **3** | `style/figma-ui-polishing` | Menyamakan seluruh 15 layar (Dashboard Karyawan, Riwayat, Cuti/SKD, Koreksi, Monitoring HRD, Data Karyawan, Approval, Divisi, Rekap, Pengaturan) agar **persis 1:1 dengan desain Figma** seperti halaman Login. | Mendatang |
+| **2** | `feat/fullstack1.0-presensi-gps` | Backend REST API OOP, UI Figma 1:1 (Login), Presensi Real GPS 3 Mode (WFO/Hybrid/WFH), Koordinat FIK UPNVJ, Integrasi Konfirmasi HRD | Selesai |
+| **3** | `style/figma-ui-polishing` | Menyamakan seluruh 15 layar (Dashboard Karyawan, Riwayat, Cuti/SKD, Koreksi, Monitoring HRD, Data Karyawan, Approval, Divisi, Rekap, Pengaturan) agar **persis 1:1 dengan desain Figma** + Dropdown Pemilih Tanggal. | **Selesai (Aktif)** |
 | **4** | `feat/peta-geofence-interaktif` | Menambahkan visualisasi peta interaktif (Leaflet / OpenStreetMap) yang menampilkan lingkaran radius kantor **Fakultas Ilmu Komputer UPNVJ** dan titik lokasi GPS perangkat karyawan secara realtime. | Mendatang |
 | **5** | `feat/biometric-face-recognition` | Integrasi verifikasi wajah biometrik / swafoto (*selfie attendance*) saat presensi masuk & keluar. | Mendatang |
 | **6** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Ubah Kata Sandi / Lupa Kata Sandi**, serta penyempurnaan keamanan sesi & validasi role. | Mendatang |
@@ -165,7 +166,7 @@ Untuk menjaga kerapian riwayat *commit* dan kontribusi tugas UAS, pengerjaan fit
 #### Alur Kerja Pembuatan Branch di Perangkat:
 1. Sebelum mengerjakan fitur baru, pastikan berada di branch stabil terakhir lalu buat branch baru sesuai alokasi fitur:
    ```bash
-   git checkout feat/fullstack1.0-presensi-gps
+   git checkout style/figma-ui-polishing
    git checkout -b <nama-branch-fitur>
    ```
 2. Setelah fitur selesai dan diuji, commit perubahan dan push branch ke GitHub:
