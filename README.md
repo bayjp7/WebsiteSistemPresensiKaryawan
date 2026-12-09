@@ -147,11 +147,10 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 | **2** | `feat/fullstack1.0-presensi-gps` | Backend REST API OOP, UI Figma 1:1 (Login), Presensi Real GPS 3 Mode (WFO/Hybrid/WFH), Koordinat FIK UPNVJ, Integrasi Konfirmasi HRD | Selesai |
 | **3** | `style/figma-ui-polishing` | Menyamakan seluruh 15 layar (Dashboard Karyawan, Riwayat, Cuti/SKD, Koreksi, Monitoring HRD, Data Karyawan, Approval, Divisi, Rekap, Pengaturan) agar **persis 1:1 dengan desain Figma** + Dropdown Pemilih Tanggal. | Selesai |
 | **4** | `feat/peta-geofence-interaktif` | Menambahkan visualisasi peta interaktif (Leaflet / OpenStreetMap Dark Mode) yang menampilkan lingkaran radius kantor **Fakultas Ilmu Komputer UPNVJ**, titik GPS perangkat karyawan, multi-marker monitoring HRD, dan *Click-to-Pin* pengaturan geofence. | **Selesai (Aktif)** |
-| **5** | `feat/biometric-face-recognition` | Integrasi verifikasi wajah biometrik / swafoto (*selfie attendance*) saat presensi masuk & keluar. | Mendatang |
-| **6** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Ubah Kata Sandi / Lupa Kata Sandi**, serta penyempurnaan keamanan sesi & validasi role. | Mendatang |
-| **7** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (kop resmi & format cetak PDF rapi, ekspor Excel/CSV siap payroll) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | Mendatang |
-| **8** | `test/integrasi-dan-dokumentasi` | Penambahan automated test untuk seluruh endpoint & skenario PBO, pemutakhiran `README.md` & `CLASS_DIAGRAM.md` sesuai kode final, serta dokumentasi panduan demo UAS. | Mendatang |
-| **9** | `chore/deploy-production` | *(Opsional)* Setup deployment online (Frontend di Vercel/Netlify + Backend di Render/Railway + Supabase Cloud) jika aplikasi ingin diakses via tautan publik. | Mendatang |
+| **5** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Ubah Kata Sandi / Lupa Kata Sandi**, serta penyempurnaan keamanan sesi & validasi role. | Mendatang |
+| **6** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (kop resmi & format cetak PDF rapi, ekspor Excel/CSV siap payroll) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | Mendatang |
+| **7** | `test/integrasi-dan-dokumentasi` | Penambahan automated test untuk seluruh endpoint & skenario PBO, pemutakhiran `README.md` & `CLASS_DIAGRAM.md` sesuai kode final, serta dokumentasi panduan demo UAS. | Mendatang |
+| **8** | `chore/deploy-production` | *(Opsional)* Setup deployment online (Frontend di Vercel/Netlify + Backend di Render/Railway + Supabase Cloud) jika aplikasi ingin diakses via tautan publik. | Mendatang |
 | **Final** | `release/v1.0-final` *(Merge ke `main`)* | Menggabungkan seluruh branch yang telah diuji melalui **Pull Request (PR)** di GitHub ke branch `main` sebagai rilis final (`v1.0.0`). | Rencana Final |
 
 ---
@@ -164,10 +163,10 @@ Untuk menjaga kerapian riwayat *commit* dan kontribusi tugas UAS, pengerjaan fit
 
 | Anggota Kelompok | NIM | Alokasi Nomor Fitur / Branch | Fokus Tanggung Jawab |
 | :--- | :---: | :---: | :--- |
-| **Bayu Aji Prakoso** | `2510511140` | **3, 5, & Final** | • `style/figma-ui-polishing`<br>• `feat/biometric-face-recognition`<br>• `release/v1.0-final` *(Merge ke `main` & rilis UAS)* |
-| **Rafiansyah Salim Achmad** | `2510511157` | **2, 4, & 6** | • `feat/fullstack1.0-presensi-gps`<br>• `feat/peta-geofence-interaktif`<br>• `feat/auth-supabase-akun` |
-| **Muhammad Ainul Rafi** | `2510511147` | **1 & 7** | • `feat/langkah-1-fondasi`<br>• `feat/laporan-pdf-dan-lampiran` |
-| **Rafli Alkautsar** | `2510511152` | **8 & 9** | • `test/integrasi-dan-dokumentasi`<br>• `chore/deploy-production` *(Opsional)* |
+| **Bayu Aji Prakoso** | `2510511140` | **3 & Final** | • `style/figma-ui-polishing`<br>• `release/v1.0-final` *(Merge ke `main` & rilis UAS)* |
+| **Rafiansyah Salim Achmad** | `2510511157` | **2, 4, & 5** | • `feat/fullstack1.0-presensi-gps`<br>• `feat/peta-geofence-interaktif`<br>• `feat/auth-supabase-akun` |
+| **Muhammad Ainul Rafi** | `2510511147` | **1 & 6** | • `feat/langkah-1-fondasi`<br>• `feat/laporan-pdf-dan-lampiran` |
+| **Rafli Alkautsar** | `2510511152` | **7 & 8** | • `test/integrasi-dan-dokumentasi`<br>• `chore/deploy-production` *(Opsional)* |
 
 #### Alur Kerja Pembuatan Branch di Perangkat:
 1. Sebelum mengerjakan fitur baru, pastikan berada di branch stabil terakhir lalu buat branch baru sesuai alokasi fitur:
