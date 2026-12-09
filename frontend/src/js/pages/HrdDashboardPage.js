@@ -1,5 +1,6 @@
 import { BaseComponent } from '../components/BaseComponent.js';
 import { DatePickerHelper } from '../components/DatePickerHelper.js';
+import { GeofenceMapComponent } from '../components/GeofenceMapComponent.js';
 import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
@@ -14,6 +15,8 @@ export class HrdDashboardPage extends BaseComponent {
   #data = { kpi: {}, config: null, logs: [], pendingHybridRequests: [] };
   #divisions = [];
   #filters = { tanggal: '', status: 'semua', divisionId: 'semua', search: '' };
+  #visualMode = 'map'; // 'map' | 'radar'
+  #mapComponent = null;
 
   constructor(selector, { api, modal, navigate }) {
     super(selector);
@@ -216,44 +219,70 @@ export class HrdDashboardPage extends BaseComponent {
           </section>
 
           <section class="card" style="padding:18px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
               <span class="kpi-label">PEMANTAUAN RADIUS GEOFENCE KANTOR</span>
-              <span style="font-size:11.5px;font-weight:700;color:var(--brand-primary-lime);">Radius: ${radiusMeter} Meter</span>
-            </div>
-
-            <div class="card-elevated" style="background:#0D1016;padding:10px 12px;margin-bottom:10px;">
-              <div style="font-size:12px;font-weight:700;">${Formatters.escapeHtml(lokasiKantor)}</div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">
-                Status: ${kpi.tepatWaktu ?? 0} WFO Valid • ${kpi.terlambat ?? 0} Terlambat • ${kpi.dinasLuar ?? 0} Dinas Luar
+              <div style="display:flex;align-items:center;gap:6px;">
+                <div class="map-view-toggle">
+                  <button type="button" class="map-toggle-btn ${this.#visualMode === 'map' ? 'active' : ''}" id="hrd-mode-map">Peta</button>
+                  <button type="button" class="map-toggle-btn ${this.#visualMode === 'radar' ? 'active' : ''}" id="hrd-mode-radar">Radar</button>
+                </div>
+                <span style="font-size:11px;font-weight:700;color:var(--brand-primary-lime);">${radiusMeter}m</span>
               </div>
             </div>
 
-            <div class="radar-canvas-box">
-              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-                <span class="badge badge-muted" style="font-size:9.5px;background:#12161E;">LIVE RADAR • ${this.#divisions.length} DIVISI</span>
-                <span class="badge badge-amber" style="font-size:9.5px;">${kpi.dinasLuar ?? 0} Luar Radius</span>
+            <div class="card-elevated" style="background:#0D1016;padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <div style="font-size:12px;font-weight:700;">${Formatters.escapeHtml(lokasiKantor)}</div>
+                <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">
+                  ${kpi.tepatWaktu ?? 0} WFO Valid • ${kpi.terlambat ?? 0} Terlambat • ${kpi.dinasLuar ?? 0} Dinas Luar
+                </div>
               </div>
-              <svg viewBox="0 0 320 176" width="100%" height="162" style="display:block;">
-                <circle cx="160" cy="88" r="60" fill="rgba(195,245,60,0.06)" stroke="rgba(195,245,60,0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
-                <circle cx="160" cy="88" r="36" fill="none" stroke="rgba(195,245,60,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
-                <text x="160" y="22" fill="#C3F53C" font-size="9" font-weight="600" text-anchor="middle">${radiusMeter}m Radius</text>
-                <circle cx="152" cy="84" r="3.5" fill="#C3F53C"/>
-                <circle cx="168" cy="78" r="3.5" fill="#C3F53C"/>
-                <circle cx="160" cy="96" r="3.5" fill="#C3F53C"/>
-                <circle cx="144" cy="95" r="3.5" fill="#C3F53C"/>
-                <circle cx="174" cy="92" r="3.5" fill="#C3F53C"/>
-                <circle cx="114" cy="122" r="4.5" fill="#F59E0B"/>
-                <line x1="160" y1="88" x2="242" y2="42" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="3 3"/>
-                <circle cx="242" cy="42" r="4.5" fill="#38BDF8"/>
-                <rect x="176" y="102" width="76" height="18" rx="4" fill="#121720" stroke="rgba(195,245,60,0.4)"/>
-                <text x="214" y="114" fill="#C3F53C" font-size="8.5" font-weight="600" text-anchor="middle">${kpi.tepatWaktu ?? 0} WFO Valid</text>
-              </svg>
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-secondary);padding:6px 8px;background:#10141C;border-radius:8px;margin-top:4px;">
+              ${
+                this.#visualMode === 'map'
+                  ? '<button type="button" class="btn-secondary btn-sm" id="btn-hrd-focus-office" style="padding:4px 8px;font-size:10.5px;">Fokus HQ</button>'
+                  : ''
+              }
+            </div>
+
+            ${
+              this.#visualMode === 'map'
+                ? `
+              <div id="hrd-geofence-map-slot"></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-secondary);padding:6px 10px;background:#10141C;border:1px solid #1C222C;border-radius:8px;margin-top:8px;">
                 <span><span style="color:var(--brand-primary-lime);">●</span> ${kpi.tepatWaktu ?? 0} WFO Normal</span>
                 <span><span style="color:var(--status-warning-amber);">●</span> ${kpi.terlambat ?? 0} Terlambat</span>
                 <span><span style="color:var(--status-info-sky);">●</span> ${kpi.dinasLuar ?? 0} Dinas Luar</span>
               </div>
-            </div>
+            `
+                : `
+              <div class="radar-canvas-box">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                  <span class="badge badge-muted" style="font-size:9.5px;background:#12161E;">LIVE RADAR • ${this.#divisions.length} DIVISI</span>
+                  <span class="badge badge-amber" style="font-size:9.5px;">${kpi.dinasLuar ?? 0} Luar Radius</span>
+                </div>
+                <svg viewBox="0 0 320 176" width="100%" height="162" style="display:block;">
+                  <circle cx="160" cy="88" r="60" fill="rgba(195,245,60,0.06)" stroke="rgba(195,245,60,0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
+                  <circle cx="160" cy="88" r="36" fill="none" stroke="rgba(195,245,60,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
+                  <text x="160" y="22" fill="#C3F53C" font-size="9" font-weight="600" text-anchor="middle">${radiusMeter}m Radius</text>
+                  <circle cx="152" cy="84" r="3.5" fill="#C3F53C"/>
+                  <circle cx="168" cy="78" r="3.5" fill="#C3F53C"/>
+                  <circle cx="160" cy="96" r="3.5" fill="#C3F53C"/>
+                  <circle cx="144" cy="95" r="3.5" fill="#C3F53C"/>
+                  <circle cx="174" cy="92" r="3.5" fill="#C3F53C"/>
+                  <circle cx="114" cy="122" r="4.5" fill="#F59E0B"/>
+                  <line x1="160" y1="88" x2="242" y2="42" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <circle cx="242" cy="42" r="4.5" fill="#38BDF8"/>
+                  <rect x="176" y="102" width="76" height="18" rx="4" fill="#121720" stroke="rgba(195,245,60,0.4)"/>
+                  <text x="214" y="114" fill="#C3F53C" font-size="8.5" font-weight="600" text-anchor="middle">${kpi.tepatWaktu ?? 0} WFO Valid</text>
+                </svg>
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-secondary);padding:6px 8px;background:#10141C;border-radius:8px;margin-top:4px;">
+                  <span><span style="color:var(--brand-primary-lime);">●</span> ${kpi.tepatWaktu ?? 0} WFO Normal</span>
+                  <span><span style="color:var(--status-warning-amber);">●</span> ${kpi.terlambat ?? 0} Terlambat</span>
+                  <span><span style="color:var(--status-info-sky);">●</span> ${kpi.dinasLuar ?? 0} Dinas Luar</span>
+                </div>
+              </div>
+            `
+            }
           </section>
         </div>
 
@@ -364,6 +393,53 @@ export class HrdDashboardPage extends BaseComponent {
 
     this.container.querySelector('#btn-go-reports-footer')?.addEventListener('click', () => {
       this.#navigate?.('/hrd/reports');
+    });
+
+    this.#mapComponent?.destroy();
+    this.#mapComponent = null;
+    if (this.#visualMode === 'map') {
+      const slot = this.container.querySelector('#hrd-geofence-map-slot');
+      if (slot) {
+        const cfg = this.#data.config || {};
+        const points = (this.#data.logs || [])
+          .filter((l) => l.lat !== null && l.lng !== null && l.lat !== undefined && l.lng !== undefined)
+          .map((l) => ({
+            nama: l.employee?.nama || '-',
+            nip: l.employee?.nip || '-',
+            divisi: l.employee?.division?.kode?.replace('DIV-', '') || '-',
+            lat: l.lat,
+            lng: l.lng,
+            jarak: l.jarak_meter ?? 0,
+            status: l.status,
+            clockIn: l.clock_in
+          }));
+
+        this.#mapComponent = new GeofenceMapComponent(slot, {
+          officeLat: cfg.kantor_lat ?? -6.316082,
+          officeLng: cfg.kantor_lng ?? 106.7949605,
+          officeName: cfg.nama_lokasi || 'Fakultas Ilmu Komputer UPNVJ',
+          radiusMeter: Number(cfg.radius_meter ?? 15),
+          employeePoints: points,
+          height: '230px'
+        });
+        this.#mapComponent.mount();
+      }
+    }
+
+    this.container.querySelector('#hrd-mode-map')?.addEventListener('click', () => {
+      if (this.#visualMode !== 'map') {
+        this.#visualMode = 'map';
+        this.mount();
+      }
+    });
+    this.container.querySelector('#hrd-mode-radar')?.addEventListener('click', () => {
+      if (this.#visualMode !== 'radar') {
+        this.#visualMode = 'radar';
+        this.mount();
+      }
+    });
+    this.container.querySelector('#btn-hrd-focus-office')?.addEventListener('click', () => {
+      this.#mapComponent?.focusOffice();
     });
 
     this.container.querySelectorAll('.hr-policy-btn').forEach((btn) => {

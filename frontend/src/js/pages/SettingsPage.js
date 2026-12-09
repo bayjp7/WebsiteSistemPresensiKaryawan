@@ -1,4 +1,5 @@
 import { BaseComponent } from '../components/BaseComponent.js';
+import { GeofenceMapComponent } from '../components/GeofenceMapComponent.js';
 import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
@@ -10,6 +11,7 @@ export class SettingsPage extends BaseComponent {
   #navigate;
   #cfg = {};
   #selectedPolicy = 'wfo_ketat';
+  #mapComponent = null;
 
   constructor(selector, { api, navigate }) {
     super(selector);
@@ -83,6 +85,14 @@ export class SettingsPage extends BaseComponent {
                 <label class="form-label" for="cfg-radius">Radius Toleransi WFO (Meter)</label>
                 <input id="cfg-radius" type="number" min="1" step="0.5" class="form-control" style="border-color:rgba(195,245,60,0.55);color:var(--brand-primary-lime);font-weight:700;" value="${radius}" required />
               </div>
+            </div>
+
+            <div class="form-group">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="form-label">Peta Interaktif Titik Pusat Geofence (Klik peta / geser pin untuk pindah koordinat)</label>
+                <button type="button" class="forgot-link" id="cfg-reset-upnvj" style="font-size:11px;">↻ Reset ke FIK UPNVJ</button>
+              </div>
+              <div id="settings-geofence-map-slot"></div>
             </div>
 
             <div class="grid-3" style="gap:12px;">
@@ -209,6 +219,56 @@ export class SettingsPage extends BaseComponent {
       actionsEl.querySelector('#btn-back-hrd')?.addEventListener('click', () => this.#navigate?.('/hrd/monitoring'));
     }
 
+    this.#mapComponent?.destroy();
+    this.#mapComponent = null;
+    const mapSlot = this.container.querySelector('#settings-geofence-map-slot');
+    const latInput = this.container.querySelector('#cfg-lat');
+    const lngInput = this.container.querySelector('#cfg-lng');
+    const radiusInput = this.container.querySelector('#cfg-radius');
+
+    if (mapSlot) {
+      this.#mapComponent = new GeofenceMapComponent(mapSlot, {
+        officeLat: Number(latInput?.value ?? this.#cfg.kantor_lat ?? -6.316082),
+        officeLng: Number(lngInput?.value ?? this.#cfg.kantor_lng ?? 106.7949605),
+        officeName: this.#cfg.nama_lokasi || 'Fakultas Ilmu Komputer UPNVJ',
+        radiusMeter: Number(radiusInput?.value ?? this.#cfg.radius_meter ?? 15),
+        interactivePin: true,
+        height: '240px',
+        onPinChange: (newLat, newLng) => {
+          if (latInput) latInput.value = newLat;
+          if (lngInput) lngInput.value = newLng;
+          Toast.success(`Titik kantor dipindahkan ke ${newLat}, ${newLng} (klik Simpan untuk menerapkan).`);
+        }
+      });
+      this.#mapComponent.mount();
+    }
+
+    const syncMapFromInputs = () => {
+      const lat = Number(latInput?.value);
+      const lng = Number(lngInput?.value);
+      const rad = Number(radiusInput?.value);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+        this.#mapComponent?.updateOfficePoint(lat, lng, Number.isNaN(rad) ? null : rad);
+      }
+    };
+
+    latInput?.addEventListener('change', syncMapFromInputs);
+    lngInput?.addEventListener('change', syncMapFromInputs);
+    radiusInput?.addEventListener('input', () => {
+      const rad = Number(radiusInput.value);
+      if (!Number.isNaN(rad) && rad >= 1) {
+        this.#mapComponent?.updateRadius(rad);
+      }
+    });
+
+    this.container.querySelector('#cfg-reset-upnvj')?.addEventListener('click', () => {
+      if (latInput) latInput.value = '-6.316082';
+      if (lngInput) lngInput.value = '106.7949605';
+      this.#mapComponent?.updateOfficePoint(-6.316082, 106.7949605, Number(radiusInput?.value || 15));
+      this.#mapComponent?.focusOffice();
+      Toast.success('Koordinat dikembalikan ke Fakultas Ilmu Komputer UPNVJ.');
+    });
+
     this.container.querySelectorAll('.cfg-pol-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.#selectedPolicy = btn.dataset.pol;
@@ -220,9 +280,12 @@ export class SettingsPage extends BaseComponent {
       if (!navigator.geolocation) return Toast.warning('GPS browser tidak tersedia.');
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          this.container.querySelector('#cfg-lat').value = pos.coords.latitude.toFixed(6);
-          this.container.querySelector('#cfg-lng').value = pos.coords.longitude.toFixed(6);
-          Toast.success('Koordinat GPS saat ini diisikan ke form.');
+          const lat = pos.coords.latitude.toFixed(6);
+          const lng = pos.coords.longitude.toFixed(6);
+          if (latInput) latInput.value = lat;
+          if (lngInput) lngInput.value = lng;
+          this.#mapComponent?.updateOfficePoint(Number(lat), Number(lng), Number(radiusInput?.value || 15));
+          Toast.success('Koordinat GPS saat ini diisikan ke form & peta.');
         },
         (err) => Toast.error(err.message)
       );

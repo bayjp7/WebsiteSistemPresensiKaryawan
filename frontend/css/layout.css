@@ -648,6 +648,153 @@ table.figma-table {
   overflow: hidden;
 }
 
+/* Interactive Leaflet Geofence Map (Dark Mode Attendify) */
+.geofence-map-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #1E2530;
+  background: #0A0C10;
+}
+
+.geofence-map-canvas {
+  z-index: 1;
+  background: #0A0C10;
+}
+
+.map-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.map-view-toggle {
+  display: inline-flex;
+  background: #0B0D10;
+  border: 1px solid #1E242E;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.map-toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.map-toggle-btn.active {
+  background: #172312;
+  color: var(--brand-primary-lime);
+}
+
+.map-action-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.attendify-map-marker-wrap {
+  background: transparent;
+  border: none;
+}
+
+.attendify-map-pin {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+}
+
+.attendify-map-pin-core {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pin-color, #C3F53C);
+  border: 2px solid #08090B;
+  box-shadow: 0 0 0 5px var(--pin-glow, rgba(195, 245, 60, 0.35));
+}
+
+.attendify-map-pin-tag {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(11, 13, 16, 0.92);
+  border: 1px solid var(--pin-color, #C3F53C);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  background: #0A0C10 !important;
+}
+
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(65%);
+}
+
+.map-popup-content {
+  padding-right: 16px;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #12151B !important;
+  color: #FFFFFF !important;
+  border: 1px solid #262E3C !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+
+.leaflet-popup-close-button {
+  color: #8E98A5 !important;
+}
+
+.leaflet-control-zoom a {
+  background: #12151B !important;
+  color: #FFFFFF !important;
+  border-color: #242C3A !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: #1A202B !important;
+  color: var(--brand-primary-lime) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(10, 12, 16, 0.72) !important;
+  color: #647081 !important;
+  font-size: 9px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #8E98A5 !important;
+}
+
 /* Status Pill Cards in Right Sidebar (Layar 07, 10, 11) */
 .sidebar-list-item {
   display: flex;

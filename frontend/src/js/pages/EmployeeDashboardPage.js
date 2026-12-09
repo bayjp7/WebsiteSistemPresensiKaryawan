@@ -1,4 +1,5 @@
 import { BaseComponent } from '../components/BaseComponent.js';
+import { GeofenceMapComponent } from '../components/GeofenceMapComponent.js';
 import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
@@ -12,6 +13,8 @@ export class EmployeeDashboardPage extends BaseComponent {
   #user;
   #navigate;
   #focusHandler = null;
+  #visualMode = 'map'; // 'map' | 'radar'
+  #mapComponent = null;
   #state = {
     activeMode: 'wfo', // 'wfo' | 'hybrid' | 'wfh' (otomatis dari HRD)
     selectedHybridChoice: 'HYBRID_KANTOR', // 'HYBRID_KANTOR' | 'HYBRID_DINAS' | 'HYBRID_WFH'
@@ -280,58 +283,88 @@ export class EmployeeDashboardPage extends BaseComponent {
     const userY = 92 - clampedPx * 0.58;
     const isZoneOk = evalGeo.canSubmit;
     const jarakLabel = evalGeo.jarak !== null ? `${evalGeo.jarak.toFixed(0)}m` : '—';
-    const latText = gps.status === 'ready' ? gps.lat.toFixed(4) : Number(config?.kantor_lat ?? -6.316082).toFixed(4);
-    const lngText = gps.status === 'ready' ? gps.lng.toFixed(4) : Number(config?.kantor_lng ?? 106.7949605).toFixed(4);
+    const latText = gps.status === 'ready' ? gps.lat.toFixed(5) : Number(config?.kantor_lat ?? -6.316082).toFixed(5);
+    const lngText = gps.status === 'ready' ? gps.lng.toFixed(5) : Number(config?.kantor_lng ?? 106.7949605).toFixed(5);
+    const isMap = this.#visualMode === 'map';
 
     return `
       <section class="card" style="padding:18px;">
-        <div class="card-header" style="margin-bottom:12px;">
-          <span class="kpi-label" style="font-size:11.5px;color:var(--text-secondary);">RADAR VALIDASI GEOFENCING GPS</span>
-          <button type="button" class="btn-secondary btn-sm" id="btn-gps-real" style="padding:4px 10px;font-size:11px;" ${gps.status === 'loading' ? 'disabled' : ''}>
-            ${gps.status === 'loading' ? 'Mendeteksi...' : '↻ Deteksi GPS'}
-          </button>
+        <div class="card-header" style="margin-bottom:10px;">
+          <span class="kpi-label" style="font-size:11.5px;color:var(--text-secondary);">PETA & RADAR GEOFENCING GPS</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="map-view-toggle">
+              <button type="button" class="map-toggle-btn ${isMap ? 'active' : ''}" id="emp-mode-map">Peta</button>
+              <button type="button" class="map-toggle-btn ${!isMap ? 'active' : ''}" id="emp-mode-radar">Radar</button>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" id="btn-gps-real" style="padding:4px 9px;font-size:11px;" ${gps.status === 'loading' ? 'disabled' : ''}>
+              ${gps.status === 'loading' ? 'Mendeteksi...' : '↻ GPS'}
+            </button>
+          </div>
         </div>
 
-        <div class="radar-canvas-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;position:relative;z-index:2;">
-            <span class="badge badge-muted" style="font-size:10px;background:#12161E;">
-              <span style="width:6px;height:6px;border-radius:50%;background:var(--brand-primary-lime);display:inline-block;"></span>
-              MODE: ${this.#state.activeMode.toUpperCase()}
-            </span>
+        ${
+          isMap
+            ? `
+          <div class="map-toolbar-row">
             <span class="badge ${isZoneOk ? 'badge-lime' : 'badge-red'}" style="font-size:10px;">
               ${isZoneOk ? `IN-ZONE (≤ ${evalGeo.batas}m)` : `OUT-OF-ZONE (${jarakLabel})`}
             </span>
+            <div class="map-action-pills">
+              <button type="button" class="btn-secondary btn-sm" id="btn-map-focus-office" style="padding:3px 8px;font-size:10.5px;">Fokus Kantor</button>
+              <button type="button" class="btn-secondary btn-sm" id="btn-map-focus-user" style="padding:3px 8px;font-size:10.5px;" ${gps.status !== 'ready' ? 'disabled' : ''}>Lokasi Saya</button>
+            </div>
           </div>
 
-          <svg viewBox="0 0 320 184" width="100%" height="168" style="display:block;">
-            <defs>
-              <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#C3F53C" stop-opacity="0.18"/>
-                <stop offset="100%" stop-color="#C3F53C" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-            <circle cx="160" cy="92" r="68" fill="url(#radarGlow)" />
-            <circle cx="160" cy="92" r="64" fill="none" stroke="rgba(195,245,60,0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
-            <circle cx="160" cy="92" r="42" fill="none" stroke="rgba(195,245,60,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
-            <circle cx="160" cy="92" r="20" fill="none" stroke="rgba(195,245,60,0.2)" stroke-width="1"/>
-            <line x1="160" y1="92" x2="${userX.toFixed(1)}" y2="${userY.toFixed(1)}" stroke="${isZoneOk ? '#C3F53C' : '#EF4444'}" stroke-width="1.5" stroke-dasharray="3 3"/>
-            <text x="160" y="22" fill="#C3F53C" font-size="9" font-weight="600" text-anchor="middle">${evalGeo.batas}m Batas WFO</text>
-            <circle cx="160" cy="92" r="5" fill="#C3F53C"/>
-            <circle cx="160" cy="92" r="10" fill="rgba(195,245,60,0.2)"/>
-            <rect x="78" y="99" width="76" height="20" rx="5" fill="#131822" stroke="#252E3D"/>
-            <text x="116" y="112" fill="#CBD5E1" font-size="8.5" text-anchor="middle">FIK UPNVJ</text>
+          <div id="emp-geofence-map-slot"></div>
 
-            <circle cx="${userX.toFixed(1)}" cy="${userY.toFixed(1)}" r="10" fill="${isZoneOk ? 'rgba(56,189,248,0.22)' : 'rgba(239,68,68,0.25)'}"/>
-            <circle cx="${userX.toFixed(1)}" cy="${userY.toFixed(1)}" r="4.5" fill="${isZoneOk ? '#38BDF8' : '#EF4444'}"/>
-            <rect x="${Math.min(220, userX + 8).toFixed(1)}" y="${Math.max(26, userY - 11).toFixed(1)}" width="92" height="20" rx="5" fill="#101B29" stroke="${isZoneOk ? '#38BDF8' : '#EF4444'}"/>
-            <text x="${Math.min(266, userX + 54).toFixed(1)}" y="${Math.max(39, userY + 2).toFixed(1)}" fill="${isZoneOk ? '#38BDF8' : '#FCA5A5'}" font-size="8.5" font-weight="600" text-anchor="middle">Anda (${initials} • ${jarakLabel})</text>
-          </svg>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;">
             <span class="badge badge-muted" style="font-size:10px;border-radius:6px;">Radius Geofence: ${evalGeo.batas.toFixed(1)}m</span>
             <span class="badge badge-lime" style="font-size:10px;border-radius:6px;">GPS: ${gps.status === 'ready' ? 'Aktif Perangkat' : 'Mendeteksi...'}</span>
           </div>
-        </div>
+        `
+            : `
+          <div class="radar-canvas-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;position:relative;z-index:2;">
+              <span class="badge badge-muted" style="font-size:10px;background:#12161E;">
+                <span style="width:6px;height:6px;border-radius:50%;background:var(--brand-primary-lime);display:inline-block;"></span>
+                MODE: ${this.#state.activeMode.toUpperCase()}
+              </span>
+              <span class="badge ${isZoneOk ? 'badge-lime' : 'badge-red'}" style="font-size:10px;">
+                ${isZoneOk ? `IN-ZONE (≤ ${evalGeo.batas}m)` : `OUT-OF-ZONE (${jarakLabel})`}
+              </span>
+            </div>
+
+            <svg viewBox="0 0 320 184" width="100%" height="168" style="display:block;">
+              <defs>
+                <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#C3F53C" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#C3F53C" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle cx="160" cy="92" r="68" fill="url(#radarGlow)" />
+              <circle cx="160" cy="92" r="64" fill="none" stroke="rgba(195,245,60,0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
+              <circle cx="160" cy="92" r="42" fill="none" stroke="rgba(195,245,60,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
+              <circle cx="160" cy="92" r="20" fill="none" stroke="rgba(195,245,60,0.2)" stroke-width="1"/>
+              <line x1="160" y1="92" x2="${userX.toFixed(1)}" y2="${userY.toFixed(1)}" stroke="${isZoneOk ? '#C3F53C' : '#EF4444'}" stroke-width="1.5" stroke-dasharray="3 3"/>
+              <text x="160" y="22" fill="#C3F53C" font-size="9" font-weight="600" text-anchor="middle">${evalGeo.batas}m Batas WFO</text>
+              <circle cx="160" cy="92" r="5" fill="#C3F53C"/>
+              <circle cx="160" cy="92" r="10" fill="rgba(195,245,60,0.2)"/>
+              <rect x="78" y="99" width="76" height="20" rx="5" fill="#131822" stroke="#252E3D"/>
+              <text x="116" y="112" fill="#CBD5E1" font-size="8.5" text-anchor="middle">FIK UPNVJ</text>
+
+              <circle cx="${userX.toFixed(1)}" cy="${userY.toFixed(1)}" r="10" fill="${isZoneOk ? 'rgba(56,189,248,0.22)' : 'rgba(239,68,68,0.25)'}"/>
+              <circle cx="${userX.toFixed(1)}" cy="${userY.toFixed(1)}" r="4.5" fill="${isZoneOk ? '#38BDF8' : '#EF4444'}"/>
+              <rect x="${Math.min(220, userX + 8).toFixed(1)}" y="${Math.max(26, userY - 11).toFixed(1)}" width="92" height="20" rx="5" fill="#101B29" stroke="${isZoneOk ? '#38BDF8' : '#EF4444'}"/>
+              <text x="${Math.min(266, userX + 54).toFixed(1)}" y="${Math.max(39, userY + 2).toFixed(1)}" fill="${isZoneOk ? '#38BDF8' : '#FCA5A5'}" font-size="8.5" font-weight="600" text-anchor="middle">Anda (${initials} • ${jarakLabel})</text>
+            </svg>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
+              <span class="badge badge-muted" style="font-size:10px;border-radius:6px;">Radius Geofence: ${evalGeo.batas.toFixed(1)}m</span>
+              <span class="badge badge-lime" style="font-size:10px;border-radius:6px;">GPS: ${gps.status === 'ready' ? 'Aktif Perangkat' : 'Mendeteksi...'}</span>
+            </div>
+          </div>
+        `
+        }
 
         <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:10px;">
           <span>Akurasi Sinyal GPS: ${gps.status === 'ready' ? `±${gps.akurasi} Meter` : '—'}</span>
@@ -594,6 +627,49 @@ export class EmployeeDashboardPage extends BaseComponent {
   bindEvents() {
     const evalGeo = this.#getGeofenceEvaluation();
     this.#updateTopbarPills(evalGeo, this.#state.config);
+
+    this.#mapComponent?.destroy();
+    this.#mapComponent = null;
+
+    if (this.#visualMode === 'map') {
+      const mapSlot = this.container.querySelector('#emp-geofence-map-slot');
+      if (mapSlot) {
+        const cfg = this.#state.config || {};
+        const gps = this.#state.gps;
+        this.#mapComponent = new GeofenceMapComponent(mapSlot, {
+          officeLat: cfg.kantor_lat ?? -6.316082,
+          officeLng: cfg.kantor_lng ?? 106.7949605,
+          officeName: cfg.nama_lokasi || 'Fakultas Ilmu Komputer UPNVJ',
+          radiusMeter: Number(cfg.radius_meter ?? 15),
+          userLat: gps.status === 'ready' ? gps.lat : null,
+          userLng: gps.status === 'ready' ? gps.lng : null,
+          userAccuracy: gps.status === 'ready' ? gps.akurasi : null,
+          userLabel: `Anda (${this.#user?.nama || 'Karyawan'})`,
+          userValid: evalGeo.canSubmit,
+          height: '235px'
+        });
+        this.#mapComponent.mount();
+      }
+    }
+
+    this.container.querySelector('#emp-mode-map')?.addEventListener('click', () => {
+      if (this.#visualMode !== 'map') {
+        this.#visualMode = 'map';
+        this.mount();
+      }
+    });
+    this.container.querySelector('#emp-mode-radar')?.addEventListener('click', () => {
+      if (this.#visualMode !== 'radar') {
+        this.#visualMode = 'radar';
+        this.mount();
+      }
+    });
+    this.container.querySelector('#btn-map-focus-office')?.addEventListener('click', () => {
+      this.#mapComponent?.focusOffice();
+    });
+    this.container.querySelector('#btn-map-focus-user')?.addEventListener('click', () => {
+      this.#mapComponent?.focusUser();
+    });
 
     this.container.querySelector('#btn-go-leaves')?.addEventListener('click', () => {
       this.#navigate?.('/leaves');
