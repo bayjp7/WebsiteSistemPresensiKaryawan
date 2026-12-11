@@ -39,4 +39,42 @@ export class BaseRepository {
     if (data) this.#cache.set(id, data);
     return data;
   }
+
+  async create(payload) {
+    const { data, error } = await this.db
+      .from(this.#tableName)
+      .insert(payload)
+      .select('*')
+      .single();
+    if (error) throw error;
+    if (data?.id) this.#cache.set(data.id, data);
+    return data;
+  }
+
+  async update(id, payload) {
+    const { data, error } = await this.db
+      .from(this.#tableName)
+      .update(payload)
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    if (data?.id) this.#cache.set(data.id, data);
+    return data;
+  }
+
+  async delete(id) {
+    const { error } = await this.db
+      .from(this.#tableName)
+      .delete()
+      .eq('id', id);
+    if (error) throw error;
+    this.#cache.delete(id);
+    return true;
+  }
+
+  invalidateCache(id = null) {
+    if (id) this.#cache.delete(id);
+    else this.#cache.clear();
+  }
 }

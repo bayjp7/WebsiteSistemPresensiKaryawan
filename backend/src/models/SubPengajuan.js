@@ -59,6 +59,40 @@ export class IzinSakitSKD extends Pengajuan {
 }
 
 /**
+ * PBO P5 & P7: Subclass IzinKhusus (urusan keluarga/pribadi/dinas tanpa memotong cuti tahunan).
+ */
+export class IzinKhusus extends Pengajuan {
+  #kategoriKhusus;
+
+  constructor(params) {
+    super(params);
+    this.#kategoriKhusus = params.kategoriKhusus || 'Keperluan Pribadi / Keluarga';
+  }
+
+  get kategoriKhusus() {
+    return this.#kategoriKhusus;
+  }
+
+  validasiSyarat() {
+    if (this.durasiHari > 3) {
+      throw new ValidasiInputError('Izin khusus maksimal 3 hari kerja per pengajuan.');
+    }
+    return true;
+  }
+
+  hitungDampakKuota() {
+    return 0;
+  }
+
+  toJSON() {
+    return {
+      ...super.toJSON(),
+      kategoriKhusus: this.#kategoriKhusus
+    };
+  }
+}
+
+/**
  * PBO P5 & P7: Subclass KoreksiPresensi (Layar 10).
  */
 export class KoreksiPresensi extends Pengajuan {

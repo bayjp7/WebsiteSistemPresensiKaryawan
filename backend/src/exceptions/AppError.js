@@ -103,3 +103,9 @@ export class AksesDitolakError extends AppError {
     super(message, 403, 'FORBIDDEN');
   }
 }
+
+export class AutentikasiGagalError extends AppError {
+  constructor(message = 'Sesi tidak valid atau kredensial login salah.') {
+    super(message, 401, 'UNAUTHORIZED');
+  }
+}

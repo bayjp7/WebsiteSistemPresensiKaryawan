@@ -67,9 +67,9 @@ export class PengaturanSistem {
   #kebijakan;
 
   constructor({
-    namaLokasi = 'Menara Digital Lt. 4',
-    kantorLat = -6.2185,
-    kantorLng = 106.8024,
+    namaLokasi = 'Fakultas Ilmu Komputer UPNVJ',
+    kantorLat = -6.316082,
+    kantorLng = 106.7949605,
     radiusMeter = 15.0,
     kebijakan = 'wfo_ketat'
   } = {}) {
