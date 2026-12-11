@@ -97,21 +97,29 @@ export class AuthService {
     const parts = String(token || '').split('.');
     if (parts.length !== 3) return null;
     const [header, body, sig] = parts;
-    const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
-    if (parsedHeader?.typ !== expectedType) return null;
 
-    const expected = crypto
-      .createHmac('sha256', AuthService.#getSigningSecret())
-      .update(`${header}.${body}`)
-      .digest('base64url');
+    let parsedHeader;
+    let decoded;
+    try {
+      parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+      if (parsedHeader?.typ !== expectedType) return null;
 
-    const sigBuf = Buffer.from(sig);
-    const expBuf = Buffer.from(expected);
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      const expected = crypto
+        .createHmac('sha256', AuthService.#getSigningSecret())
+        .update(`${header}.${body}`)
+        .digest('base64url');
+
+      const sigBuf = Buffer.from(sig);
+      const expBuf = Buffer.from(expected);
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        return null;
+      }
+
+      decoded = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    } catch {
       return null;
     }
 
-    const decoded = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
     if (!decoded.exp || decoded.exp < Math.floor(Date.now() / 1000)) {
       const msg =
         expectedType === 'ATTENDIFY_RESET'

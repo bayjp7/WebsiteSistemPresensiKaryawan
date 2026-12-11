@@ -2,11 +2,11 @@
 
 Proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Implementasi website presensi modern fullstack berbasis desain Figma **Attendify** (15 Layar interaktif, Design Tokens, & Pure OOP Architecture).
 
-* **Branch Aktif**: `feat/laporan-pdf-dan-lampiran` *(Melanjutkan dari `feat/auth-supabase-akun`)*
+* **Branch Aktif**: `test/integrasi-dan-dokumentasi` *(Melanjutkan dari `feat/laporan-pdf-dan-lampiran`)*
 * **Frontend**: HTML5, Vanilla CSS3 (Figma Design Tokens & Fluid CSS Layout), Vanilla JavaScript ES6+ Modules (OOP Component & Page Controller Architecture)
 * **Backend**: Node.js & Express (Pure JavaScript ES6+ OOP: Controller, Service, Repository, Domain Models, Custom Exceptions, Geofencing Formula)
-* **Database & BaaS**: Supabase PostgreSQL (DDL Relasional, Geofence Config, RLS, Grants, Trigger, View Rekap)
-* **Testing**: Automated Unit & OOP Validation Test Suite (100% Pass)
+* **Database & BaaS**: Supabase PostgreSQL (DDL Relasional, Geofence Config, RLS, Grants, Trigger, View Rekap) & Supabase Auth
+* **Testing**: 18/18 Automated Unit & API Integration Tests (100% Pass)
 
 ---
 
@@ -59,7 +59,8 @@ Sistem presensi mendukung 3 mode kerja yang dikontrol langsung oleh Admin HRD da
 WebsiteSistemPresensiKaryawan/
 ├── README.md
 ├── docs/
-│   └── CLASS_DIAGRAM.md          # Pemetaan Class Diagram & seluruh konsep PBO (P2–P13)
+│   ├── CLASS_DIAGRAM.md          # Class Diagram, Tabel State/Behavior/Responsibility, 5 Prinsip SOLID & Pemetaan PBO
+│   └── PANDUAN_DEMO_UAS.md       # Skenario Demo Live UAS, Pembagian Presentasi 4 Anggota & Q&A Penguji
 ├── supabase/
 │   ├── 01_schema.sql             # DDL tabel relasional, index, view rekap, dan RLS
 │   ├── 02_seed.sql               # Seed data 5 divisi, akun Karyawan & HRD, log presensi & cuti
@@ -78,7 +79,8 @@ WebsiteSistemPresensiKaryawan/
 │   │   ├── controllers/          # Handler HTTP REST API
 │   │   └── routes/               # Definisi endpoint API
 │   └── tests/
-│       └── oop_and_services.test.js # Test suite otomatis validasi OOP & kalkulasi geofencing
+│       ├── oop_and_services.test.js # Unit test model OOP, geofencing, 3 mode HRD, Supabase Auth & laporan
+│       └── api_integration.test.js  # Integration test Division, Config, Report, Leave & seluruh HTTP API Guards
 └── frontend/
     ├── index.html                # Entry point Single Page Application (SPA)
     ├── css/
@@ -160,8 +162,8 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 | **3** | `style/figma-ui-polishing` | Menyamakan seluruh 15 layar (Dashboard Karyawan, Riwayat, Cuti/SKD, Koreksi, Monitoring HRD, Data Karyawan, Approval, Divisi, Rekap, Pengaturan) agar **persis 1:1 dengan desain Figma** + Dropdown Pemilih Tanggal. | Selesai |
 | **4** | `feat/peta-geofence-interaktif` | Menambahkan visualisasi peta interaktif (Leaflet / OpenStreetMap Dark Mode) yang menampilkan lingkaran radius kantor **Fakultas Ilmu Komputer UPNVJ**, titik GPS perangkat karyawan, multi-marker monitoring HRD, dan *Click-to-Pin* pengaturan geofence. | Selesai |
 | **5** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Lupa Kata Sandi (Layar 09) & Ubah Kata Sandi**, serta penyempurnaan keamanan sesi (Portal Role Guard & Logout Token Revocation). | Selesai |
-| **6** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (pratinjau & cetak PDF A4 berkop resmi FIK UPNVJ + tanda tangan HRD, ekspor Excel/CSV siap payroll UTF-8 BOM) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | **Selesai (Aktif)** |
-| **7** | `test/integrasi-dan-dokumentasi` | Penambahan automated test untuk seluruh endpoint & skenario PBO, pemutakhiran `README.md` & `CLASS_DIAGRAM.md` sesuai kode final, serta dokumentasi panduan demo UAS. | Mendatang |
+| **6** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (pratinjau & cetak PDF A4 berkop resmi FIK UPNVJ + tanda tangan HRD, ekspor Excel/CSV siap payroll UTF-8 BOM) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | Selesai |
+| **7** | `test/integrasi-dan-dokumentasi` | Penambahan 18 automated unit & integration test (seluruh service & HTTP API guards), pemutakhiran `CLASS_DIAGRAM.md` (tabel State/Behavior/Responsibility & 5 prinsip SOLID), `README.md`, serta `PANDUAN_DEMO_UAS.md`. | **Selesai (Aktif)** |
 | **8** | `chore/deploy-production` | *(Opsional)* Setup deployment online (Frontend di Vercel/Netlify + Backend di Render/Railway + Supabase Cloud) jika aplikasi ingin diakses via tautan publik. | Mendatang |
 | **Final** | `release/v1.0-final` *(Merge ke `main`)* | Menggabungkan seluruh branch yang telah diuji melalui **Pull Request (PR)** di GitHub ke branch `main` sebagai rilis final (`v1.0.0`). | Rencana Final |
 
@@ -183,7 +185,7 @@ Untuk menjaga kerapian riwayat *commit* dan kontribusi tugas UAS, pengerjaan fit
 #### Alur Kerja Pembuatan Branch di Perangkat:
 1. Sebelum mengerjakan fitur baru, pastikan berada di branch stabil terakhir lalu buat branch baru sesuai alokasi fitur:
    ```bash
-   git checkout feat/laporan-pdf-dan-lampiran
+   git checkout test/integrasi-dan-dokumentasi
    git checkout -b <nama-branch-fitur>
    ```
 2. Setelah fitur selesai dan diuji, commit perubahan dan push branch ke GitHub:
