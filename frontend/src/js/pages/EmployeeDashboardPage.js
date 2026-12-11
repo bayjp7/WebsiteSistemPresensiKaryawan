@@ -473,7 +473,23 @@ export class EmployeeDashboardPage extends BaseComponent {
             <!-- KOTAK VERIFIKASI LOKASI GPS PERANGKAT -->
             <div class="card-elevated" style="background:#0D1016;padding:12px 14px;border-color:${evalGeo.canSubmit ? 'rgba(195,245,60,0.3)' : 'rgba(239,68,68,0.35)'};">
               <div style="display:flex;align-items:flex-start;gap:10px;">
-                <span style="color:${evalGeo.canSubmit ? 'var(--brand-primary-lime)' : 'var(--status-danger-red)'};font-size:15px;line-height:1.2;">📍</span>
+                <span style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <clipPath id="attendify-gmaps-pin">
+                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                      </clipPath>
+                    </defs>
+                    <g clip-path="url(#attendify-gmaps-pin)">
+                      <rect x="4" y="1" width="16" height="22" fill="#34A853"/>
+                      <polygon points="4,7 12,9 8.8,17.2 4,17.2" fill="#FBBC04"/>
+                      <polygon points="4,1 11.2,1 12,9 4,7.8" fill="#EA4335"/>
+                      <polygon points="10.8,1 15.8,1 12,9 9.5,5.2" fill="#1A73E8"/>
+                      <polygon points="15.2,1 20,1 20,12.2 12,9" fill="#4285F4"/>
+                    </g>
+                    <circle cx="12" cy="9" r="2.8" fill="#FFFFFF"/>
+                  </svg>
+                </span>
                 <div style="flex:1;min-width:0;">
                   <div style="font-size:12.5px;font-weight:700;color:${evalGeo.canSubmit ? 'var(--brand-primary-lime)' : '#FCA5A5'};">
                     ${
