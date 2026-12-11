@@ -2,7 +2,7 @@
 
 Proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Implementasi website presensi modern fullstack berbasis desain Figma **Attendify** (15 Layar interaktif, Design Tokens, & Pure OOP Architecture).
 
-* **Branch Aktif**: `chore/deploy-production` *(Melanjutkan dari `test/integrasi-dan-dokumentasi`)*
+* **Rilis Final**: `v1.0.0` (`main` ← `release/v1.0-final`)
 * **Frontend**: HTML5, Vanilla CSS3 (Figma Design Tokens & Fluid CSS Layout), Vanilla JavaScript ES6+ Modules (OOP Component & Page Controller Architecture)
 * **Backend**: Node.js & Express (Pure JavaScript ES6+ OOP: Controller, Service, Repository, Domain Models, Custom Exceptions, Geofencing Formula)
 * **Database & BaaS**: Supabase PostgreSQL (DDL Relasional, Geofence Config, RLS, Grants, Trigger, View Rekap) & Supabase Auth
@@ -160,7 +160,7 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 
 | No | Nama Branch | Fokus Pengerjaan & Ruang Lingkup | Status |
 | :---: | :--- | :--- | :---: |
-| **0** | `main` | Branch utama produksi / rilis stabil final | Aktif |
+| **0** | `main` | Branch utama produksi / rilis stabil final (`v1.0.0`) | **Rilis Final (`v1.0.0`)** |
 | **1** | `feat/langkah-1-fondasi` | DDL Schema Supabase, Relasi OOP, Class Diagram, dan Scaffold Proyek | Selesai |
 | **2** | `feat/fullstack1.0-presensi-gps` | Backend REST API OOP, UI Figma 1:1 (Login), Presensi Real GPS 3 Mode (WFO/Hybrid/WFH), Koordinat FIK UPNVJ, Integrasi Konfirmasi HRD | Selesai |
 | **3** | `style/figma-ui-polishing` | Menyamakan seluruh 15 layar (Dashboard Karyawan, Riwayat, Cuti/SKD, Koreksi, Monitoring HRD, Data Karyawan, Approval, Divisi, Rekap, Pengaturan) agar **persis 1:1 dengan desain Figma** + Dropdown Pemilih Tanggal. | Selesai |
@@ -168,8 +168,8 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 | **5** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Lupa Kata Sandi (Layar 09) & Ubah Kata Sandi**, serta penyempurnaan keamanan sesi (Portal Role Guard & Logout Token Revocation). | Selesai |
 | **6** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (pratinjau & cetak PDF A4 berkop resmi FIK UPNVJ + tanda tangan HRD, ekspor Excel/CSV siap payroll UTF-8 BOM) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | Selesai |
 | **7** | `test/integrasi-dan-dokumentasi` | Penambahan 18 automated unit & integration test (seluruh service & HTTP API guards), pemutakhiran `CLASS_DIAGRAM.md` (tabel State/Behavior/Responsibility & 5 prinsip SOLID), `README.md`, serta `PANDUAN_DEMO_UAS.md`. | Selesai |
-| **8** | `chore/deploy-production` | Setup deployment produksi HTTPS (`render.yaml`, `vercel.json`, `backend/.env.example`, `frontend/config.js`, dukungan CORS wildcard, security headers, mode `SERVE_FRONTEND`, & `docs/DEPLOY_GUIDE.md`). | **Selesai (Aktif)** |
-| **Final** | `release/v1.0-final` *(Merge ke `main`)* | Menggabungkan seluruh branch yang telah diuji melalui **Pull Request (PR)** di GitHub ke branch `main` sebagai rilis final (`v1.0.0`). | Rencana Final |
+| **8** | `chore/deploy-production` | Setup deployment produksi HTTPS (`render.yaml`, `vercel.json`, `backend/.env.example`, `frontend/config.js`, dukungan CORS wildcard, security headers, mode `SERVE_FRONTEND`, & `docs/DEPLOY_GUIDE.md`). | Selesai |
+| **Final** | `release/v1.0-final` *(Merge ke `main`)* | Menggabungkan seluruh branch (1 s.d. 8) yang telah teruji penuh ke branch `main` sebagai rilis final UAS PBO (`v1.0.0`). | **Selesai (`v1.0.0`)** |
 
 ---
 
@@ -189,7 +189,7 @@ Untuk menjaga kerapian riwayat *commit* dan kontribusi tugas UAS, pengerjaan fit
 #### Alur Kerja Pembuatan Branch di Perangkat:
 1. Sebelum mengerjakan fitur baru, pastikan berada di branch stabil terakhir lalu buat branch baru sesuai alokasi fitur:
    ```bash
-   git checkout chore/deploy-production
+   git checkout main
    git checkout -b <nama-branch-fitur>
    ```
 2. Setelah fitur selesai dan diuji, commit perubahan dan push branch ke GitHub:
