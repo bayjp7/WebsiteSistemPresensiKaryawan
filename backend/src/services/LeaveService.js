@@ -200,7 +200,7 @@ export class LeaveService {
     });
   }
 
-  async getAttachmentUrl(requestId, requesterRow) {
+  async getAttachmentPreview(requestId, requesterRow) {
     const row = await this.#leaveRepo.findById(requestId);
     if (!row) {
       throw new DataTidakDitemukanError('Pengajuan', requestId);
@@ -208,12 +208,64 @@ export class LeaveService {
     if (requesterRow.role !== 'hrd' && row.employee_id !== requesterRow.id) {
       throw new ValidasiInputError('Anda tidak berhak mengakses lampiran pengajuan karyawan lain.');
     }
-    if (!row.lampiran_url) {
+
+    const fileName = row.lampiran_nama || (row.lampiran_url ? row.lampiran_url.split('/').pop() : null);
+    if (!fileName && !row.lampiran_url) {
       throw new DataTidakDitemukanError('Lampiran', requestId);
     }
-    if (row.lampiran_url.startsWith('http')) {
-      return row.lampiran_url;
+
+    const ext = String(fileName || '').split('.').pop()?.toLowerCase() || '';
+    const isImage = ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
+    const isPdf = ext === 'pdf';
+    const mimeType = isPdf
+      ? 'application/pdf'
+      : ext === 'png'
+        ? 'image/png'
+        : isImage
+          ? 'image/jpeg'
+          : 'application/octet-stream';
+
+    let url = null;
+    let available = false;
+    let isSeedMetadata = false;
+
+    if (row.lampiran_url) {
+      if (row.lampiran_url.startsWith('http')) {
+        url = row.lampiran_url;
+        available = true;
+      } else {
+        try {
+          url = await this.#leaveRepo.createSignedAttachmentUrl(row.lampiran_url);
+          available = Boolean(url);
+        } catch {
+          available = false;
+          isSeedMetadata = true;
+        }
+      }
+    } else {
+      isSeedMetadata = true;
     }
-    return this.#leaveRepo.createSignedAttachmentUrl(row.lampiran_url);
+
+    return {
+      requestId: row.id,
+      fileName: fileName || 'dokumen_lampiran',
+      sizeKb: row.lampiran_size_kb || null,
+      fileExt: ext,
+      mimeType,
+      previewType: isImage ? 'image' : isPdf ? 'pdf' : 'file',
+      url,
+      available,
+      isSeedMetadata,
+      kategori: row.kategori,
+      tglMulai: row.tgl_mulai,
+      tglSelesai: row.tgl_selesai,
+      durasiHari: row.durasi_hari,
+      alasan: row.alasan
+    };
+  }
+
+  async getAttachmentUrl(requestId, requesterRow) {
+    const preview = await this.getAttachmentPreview(requestId, requesterRow);
+    return preview.url;
   }
 }

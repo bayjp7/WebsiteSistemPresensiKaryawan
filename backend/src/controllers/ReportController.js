@@ -20,7 +20,7 @@ export class ReportController extends BaseController {
   });
 
   exportPDF = this.handle(async (req, res) => {
-    const data = await this.#reportService.exportPDF(req.query);
+    const data = await this.#reportService.exportPDF(req.query, req.currentEmployeeRow);
     return this.ok(res, data);
   });
 }

@@ -2,7 +2,7 @@
 
 Proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Implementasi website presensi modern fullstack berbasis desain Figma **Attendify** (15 Layar interaktif, Design Tokens, & Pure OOP Architecture).
 
-* **Branch Aktif**: `feat/auth-supabase-akun` *(Melanjutkan dari `feat/peta-geofence-interaktif`)*
+* **Branch Aktif**: `feat/laporan-pdf-dan-lampiran` *(Melanjutkan dari `feat/auth-supabase-akun`)*
 * **Frontend**: HTML5, Vanilla CSS3 (Figma Design Tokens & Fluid CSS Layout), Vanilla JavaScript ES6+ Modules (OOP Component & Page Controller Architecture)
 * **Backend**: Node.js & Express (Pure JavaScript ES6+ OOP: Controller, Service, Repository, Domain Models, Custom Exceptions, Geofencing Formula)
 * **Database & BaaS**: Supabase PostgreSQL (DDL Relasional, Geofence Config, RLS, Grants, Trigger, View Rekap)
@@ -10,23 +10,28 @@ Proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Implementasi website pre
 
 ---
 
-## Fitur Utama pada Branch `feat/auth-supabase-akun`
+## Fitur Utama pada Branch `feat/laporan-pdf-dan-lampiran`
 
-Melanjutkan seluruh fungsionalitas & tampilan dari `feat/peta-geofence-interaktif` dengan integrasi akun Supabase Auth, pemulihan kata sandi, dan penguatan keamanan sesi:
+Melanjutkan seluruh fungsionalitas & tampilan dari `feat/auth-supabase-akun` dengan penyempurnaan dokumen laporan resmi A4, ekspor payroll, dan pratinjau lampiran SKD langsung di HRD:
 
-### 1. Integrasi Supabase Auth (`auth.users`), Lupa/Ubah Kata Sandi & Keamanan Sesi
+### 1. Laporan PDF Berkop Resmi (A4), Excel Payroll & Modal Pratinjau SKD
+- **Pratinjau & Cetak Laporan Resmi PDF A4 (`ReportDocumentBuilder`)**: Klik `Unduh Laporan PDF` pada halaman Rekapitulasi (`#/hrd/reports`) membuka modal pratinjau lembaran putih resmi berkop instansi **UPN "Veteran" Jakarta — Fakultas Ilmu Komputer (Attendify HRIS)**, ringkasan KPI 4 kotak, tabel rekapitulasi + baris total/rata-rata, blok tanda tangan pengesahan HRD aktif, dan tombol cetak bebas popup blocker via *hidden print iframe*.
+- **Ekspor Excel/CSV Siap Payroll (UTF-8 BOM)**: Kolom lengkap (No, NIP, Nama, Divisi, Hadir, Terlambat, Izin/SKD, Total Jam, Persentase, Kategori Disiplin) + baris ringkasan `TOTAL / RATA-RATA` dengan UTF-8 BOM agar langsung rapi saat dibuka di Microsoft Excel.
+- **Pratinjau Lampiran Bukti & SKD di Modal HRD (`#/hrd/approvals`)**: Klik chip lampiran membuka pratinjau gambar/PDF langsung di dalam modal HRD (mendukung signed URL Supabase Storage & kartu metadata untuk data seed) dilengkapi tombol pintasan **Setujui / Tolak Pengajuan**.
+
+### 2. Integrasi Supabase Auth (`auth.users`), Lupa/Ubah Kata Sandi & Keamanan Sesi (Dipertahankan)
 - **Sinkronisasi Otomatis Akun Karyawan ke Supabase Auth**: Pembuatan karyawan baru oleh HRD (`POST /api/employees`) otomatis membuat akun di `auth.users` dan menyimpan `auth_user_id` di tabel `employees`. Admin HRD juga dapat mereset kata sandi karyawan langsung dari modal **Detail Data Karyawan** (`POST /api/employees/:id/reset-password`).
 - **Layar 09 — Lupa Kata Sandi / Reset Password (`#/forgot-password`)**: Tampilan 1:1 Figma dengan alur 2 langkah aman: penerbitan token pemulihan HMAC-SHA256 berlaku **15 menit** (`POST /api/auth/forgot-password`), lalu pembuatan kata sandi baru **single-use** yang langsung tersinkron ke Supabase Auth (`POST /api/auth/reset-password`).
 - **Ubah Kata Sandi Mandiri di Profil (`#/profile`)**: Karyawan & HRD dapat memperbarui kata sandi dengan verifikasi sandi lama (`POST /api/auth/change-password`) serta memantau badge status koneksi **Supabase Auth**.
 - **Portal Role Guard & Logout Token Revocation**: Akun Karyawan otomatis ditolak (`403 Forbidden`) saat mencoba login via tab Panel Admin HRD; sesi logout mencabut token di server menggunakan OOP `Set` (`POST /api/auth/logout`); opsi *Ingat sesi perangkat ini* memisahkan penyimpanan `localStorage` (24 jam) vs `sessionStorage` (4 jam).
 
-### 2. Peta Geofence Interaktif (Leaflet.js + OpenStreetMap Dark Mode — Dipertahankan)
+### 3. Peta Geofence Interaktif (Leaflet.js + OpenStreetMap Dark Mode — Dipertahankan)
 - **Komponen OOP `GeofenceMapComponent extends BaseComponent`**: Memisahkan tanggung jawab visualisasi peta dengan enkapsulasi private fields (`#map`, `#officeMarker`, `#geofenceCircle`, `#userMarker`, `#distanceLine`, `#employeeMarkers`) tanpa memerlukan API key berbayar.
 - **Dashboard Karyawan (`#/dashboard`)**: Peta nyata lokasi kantor **Fakultas Ilmu Komputer UPNVJ** (`-6.316082, 106.7949605`) dengan lingkaran radius geofence hijau lime, pin GPS perangkat real-time + lingkaran akurasi + garis jarak, tombol **Fokus Kantor / Lokasi Saya**, dan switch **`Peta | Radar`**.
 - **Monitoring Presensi HRD (`#/hrd/monitoring`)**: Peta geofence kantor lengkap dengan **multi-marker posisi presensi karyawan** (hijau = WFO Valid, oranye = Terlambat, biru = Dinas Luar) beserta popup detail Nama/NIP/Jam Clock-In/Jarak dan switch **`Peta | Radar`**.
 - **Pengaturan Sistem & Geofence (`#/hrd/settings`)**: Fitur **Click-to-Pin & Drag Marker** untuk memindahkan titik koordinat kantor secara visual di peta, pratinjau lingkaran radius secara *live*, dan tombol **`Reset ke FIK UPNVJ`**.
 
-### 3. Polishing UI/UX 1:1 Figma & Pemilih Tanggal Dropdown (Dipertahankan)
+### 4. Polishing UI/UX 1:1 Figma & Pemilih Tanggal Dropdown (Dipertahankan)
 - **AppShell & Navigasi Left Dock**: Logo bulat lime `A`, tombol ikon rounded dengan active border lime, tooltip bersih tanpa label angka layar, serta Topbar 2 tingkat (baris breadcrumb + status live pill + avatar bulat lime, diikuti baris judul uppercase & tombol aksi kontekstual).
 - **Dashboard Karyawan & Radar Geofencing SVG**: Tata letak 2 kolom asimetris dengan jam digital real-time besar, 3 mode presensi sinkron HRD (`WFO`, `Hybrid`, `WFH`), radar geofencing SVG konsentris berbasis jarak Haversine nyata, 4 KPI card ber-badge, dan tabel *floating-row* riwayat 5 hari terakhir.
 - **Form Pengajuan Cuti/SKD, Koreksi & Pengaturan HRD**: Layout 2 kolom dengan kartu kategori radio interaktif, kotak durasi/lembur berbingkai lime, serta sidebar kanan dengan *segmented progress bar* 3 warna dan kartu ketentuan SOP.
@@ -34,7 +39,7 @@ Melanjutkan seluruh fungsionalitas & tampilan dari `feat/peta-geofence-interakti
 - **Pemilih Tanggal Dropdown (`DatePickerHelper`)**: Seluruh input tanggal dan bulan di seluruh form & filter kini menggunakan dropdown **Tanggal (1–31)**, **Bulan (Januari–Desember)**, dan **Tahun** (tanpa mengetik manual), dengan penyesuaian otomatis jumlah hari per bulan.
 - **Switch Portal Login Bersih**: Tombol beralih portal di halaman Login (`Masuk sebagai Admin HRD →` / `Masuk sebagai Karyawan →`) bebas nama akun hardcode dan langsung mengarahkan ke form login portal tujuan.
 
-### 4. Sistem Presensi GPS 3 Mode Dinamis (Dipertahankan)
+### 5. Sistem Presensi GPS 3 Mode Dinamis (Dipertahankan)
 Sistem presensi mendukung 3 mode kerja yang dikontrol langsung oleh Admin HRD dan terintegrasi otomatis ke portal presensi Karyawan:
 1. **WFO (Work From Office - Ketat)**:
    - Presensi wajib berada di dalam area geofence kantor resmi **Fakultas Ilmu Komputer UPN Veteran Jakarta (UPNVJ)** pada koordinat `-6.316082, 106.7949605`.
@@ -82,7 +87,7 @@ WebsiteSistemPresensiKaryawan/
     └── src/
         └── js/
             ├── core/             # ApiClient, Toast notification, Modal manager, Formatters
-            ├── components/       # BaseComponent, AppShell, Modal, Toast, DatePickerHelper, GeofenceMapComponent
+            ├── components/       # BaseComponent, AppShell, Modal, Toast, DatePickerHelper, GeofenceMapComponent, ReportDocumentBuilder
             └── pages/            # Page Controller per tampilan:
                 ├── LoginPage.js              # Layar 01 - Login Dual Portal Attendify
                 ├── ForgotPasswordPage.js     # Layar 09 - Lupa Kata Sandi / Reset Password (15 Menit)
@@ -154,8 +159,8 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 | **2** | `feat/fullstack1.0-presensi-gps` | Backend REST API OOP, UI Figma 1:1 (Login), Presensi Real GPS 3 Mode (WFO/Hybrid/WFH), Koordinat FIK UPNVJ, Integrasi Konfirmasi HRD | Selesai |
 | **3** | `style/figma-ui-polishing` | Menyamakan seluruh 15 layar (Dashboard Karyawan, Riwayat, Cuti/SKD, Koreksi, Monitoring HRD, Data Karyawan, Approval, Divisi, Rekap, Pengaturan) agar **persis 1:1 dengan desain Figma** + Dropdown Pemilih Tanggal. | Selesai |
 | **4** | `feat/peta-geofence-interaktif` | Menambahkan visualisasi peta interaktif (Leaflet / OpenStreetMap Dark Mode) yang menampilkan lingkaran radius kantor **Fakultas Ilmu Komputer UPNVJ**, titik GPS perangkat karyawan, multi-marker monitoring HRD, dan *Click-to-Pin* pengaturan geofence. | Selesai |
-| **5** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Lupa Kata Sandi (Layar 09) & Ubah Kata Sandi**, serta penyempurnaan keamanan sesi (Portal Role Guard & Logout Token Revocation). | **Selesai (Aktif)** |
-| **6** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (kop resmi & format cetak PDF rapi, ekspor Excel/CSV siap payroll) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | Mendatang |
+| **5** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Lupa Kata Sandi (Layar 09) & Ubah Kata Sandi**, serta penyempurnaan keamanan sesi (Portal Role Guard & Logout Token Revocation). | Selesai |
+| **6** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (pratinjau & cetak PDF A4 berkop resmi FIK UPNVJ + tanda tangan HRD, ekspor Excel/CSV siap payroll UTF-8 BOM) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | **Selesai (Aktif)** |
 | **7** | `test/integrasi-dan-dokumentasi` | Penambahan automated test untuk seluruh endpoint & skenario PBO, pemutakhiran `README.md` & `CLASS_DIAGRAM.md` sesuai kode final, serta dokumentasi panduan demo UAS. | Mendatang |
 | **8** | `chore/deploy-production` | *(Opsional)* Setup deployment online (Frontend di Vercel/Netlify + Backend di Render/Railway + Supabase Cloud) jika aplikasi ingin diakses via tautan publik. | Mendatang |
 | **Final** | `release/v1.0-final` *(Merge ke `main`)* | Menggabungkan seluruh branch yang telah diuji melalui **Pull Request (PR)** di GitHub ke branch `main` sebagai rilis final (`v1.0.0`). | Rencana Final |
@@ -178,7 +183,7 @@ Untuk menjaga kerapian riwayat *commit* dan kontribusi tugas UAS, pengerjaan fit
 #### Alur Kerja Pembuatan Branch di Perangkat:
 1. Sebelum mengerjakan fitur baru, pastikan berada di branch stabil terakhir lalu buat branch baru sesuai alokasi fitur:
    ```bash
-   git checkout feat/auth-supabase-akun
+   git checkout feat/laporan-pdf-dan-lampiran
    git checkout -b <nama-branch-fitur>
    ```
 2. Setelah fitur selesai dan diuji, commit perubahan dan push branch ke GitHub:

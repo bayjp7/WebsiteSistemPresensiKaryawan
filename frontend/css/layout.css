@@ -1678,6 +1678,202 @@ table.data-table {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
+.modal-dialog.modal-wide {
+  max-width: 860px;
+}
+
+/* Pratinjau Dokumen Laporan Resmi PDF (A4 White Sheet inside Dark Modal) */
+.official-doc-sheet {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 10px;
+  padding: 24px 26px;
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid #cbd5e1;
+}
+
+.official-kop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 3px double #0f172a;
+  margin-bottom: 16px;
+}
+
+.official-kop-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #1a291f;
+  color: #c3f53c;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.official-kop-instansi {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #0f172a;
+}
+
+.official-kop-unit {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.official-kop-alamat {
+  font-size: 10.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.official-title-block {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.official-title-block h3 {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+  color: #0f172a;
+}
+
+.official-title-block p {
+  font-size: 11.5px;
+  color: #334155;
+}
+
+.official-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.official-kpi-cell {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #f8fafc;
+}
+
+.official-kpi-cell span {
+  display: block;
+  font-size: 10px;
+  color: #475569;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.official-kpi-cell strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+.official-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 18px;
+  font-size: 11px;
+}
+
+.official-table th,
+.official-table td {
+  border: 1px solid #cbd5e1;
+  padding: 6px 8px;
+  text-align: left;
+  color: #0f172a;
+}
+
+.official-table thead th {
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.official-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.official-table tfoot td {
+  background: #e2e8f0;
+  font-weight: 700;
+}
+
+.official-sign-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.official-doc-note {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.official-sign-box {
+  text-align: center;
+  min-width: 210px;
+  font-size: 11px;
+  color: #0f172a;
+}
+
+.official-sign-space {
+  height: 48px;
+}
+
+.official-sign-name {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.official-sign-nip {
+  font-size: 10px;
+  color: #475569;
+}
+
+/* Pratinjau Lampiran SKD di Modal HRD */
+.skd-preview-stage {
+  background: #0B0D10;
+  border: 1px solid #222936;
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skd-preview-img {
+  max-width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  display: block;
+}
+
+.skd-preview-iframe {
+  width: 100%;
+  height: 440px;
+  border: none;
+  background: #ffffff;
+}
+
 .toast-stack {
   position: fixed;
   right: 20px;

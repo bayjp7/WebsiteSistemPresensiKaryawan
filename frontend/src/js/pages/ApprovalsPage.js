@@ -246,22 +246,20 @@ export class ApprovalsPage extends BaseComponent {
       });
     });
 
+    const filtered = this.#getFiltered();
+
     this.container.querySelectorAll('.btn-view-att').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const row = filtered.find((r) => r.id === btn.dataset.id) || this.#allRequests.find((r) => r.id === btn.dataset.id);
         try {
           const res = await this.#api.get(`/leaves/${btn.dataset.id}/attachment`);
-          if (res.data?.url) {
-            window.open(res.data.url, '_blank', 'noopener,noreferrer');
-          } else {
-            Toast.warning('File lampiran hanya berupa metadata seed (belum diunggah ke Storage).');
-          }
+          this.#openAttachmentPreviewModal(row, res.data);
         } catch (err) {
-          Toast.warning(`Lampiran belum tersedia di Storage (${err.message})`);
+          Toast.error(`Gagal memuat pratinjau lampiran: ${err.message}`);
         }
       });
     });
 
-    const filtered = this.#getFiltered();
     this.container.querySelectorAll('.btn-approve').forEach((btn) => {
       btn.addEventListener('click', () => {
         const row = filtered[Number(btn.dataset.index)];
@@ -274,6 +272,109 @@ export class ApprovalsPage extends BaseComponent {
         const row = filtered[Number(btn.dataset.index)];
         if (row) this.#openDecisionModal(row, false);
       });
+    });
+  }
+
+  #openAttachmentPreviewModal(row, preview) {
+    const isPending = row?.status === 'menunggu';
+    let viewerHtml = '';
+
+    if (preview?.available && preview?.url) {
+      if (preview.previewType === 'image') {
+        viewerHtml = `
+          <div class="skd-preview-stage">
+            <img class="skd-preview-img" src="${Formatters.escapeHtml(preview.url)}" alt="${Formatters.escapeHtml(preview.fileName)}" />
+          </div>
+        `;
+      } else if (preview.previewType === 'pdf') {
+        viewerHtml = `
+          <div class="skd-preview-stage">
+            <iframe class="skd-preview-iframe" src="${Formatters.escapeHtml(preview.url)}" title="Pratinjau Dokumen PDF"></iframe>
+          </div>
+        `;
+      } else {
+        viewerHtml = `
+          <div class="skd-preview-stage" style="padding:28px;text-align:center;">
+            <div>
+              <div style="font-size:28px;margin-bottom:8px;">📄</div>
+              <strong>${Formatters.escapeHtml(preview.fileName)}</strong>
+              <p style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Klik tombol di bawah untuk mengunduh atau membuka dokumen di tab baru.</p>
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      viewerHtml = `
+        <div class="skd-preview-stage" style="padding:28px;text-align:center;">
+          <div style="max-width:460px;">
+            <div style="font-size:32px;margin-bottom:8px;">📄</div>
+            <div style="font-weight:700;font-size:14px;color:var(--text-primary);">${Formatters.escapeHtml(preview?.fileName || row?.lampiran_nama || 'dokumen_skd.pdf')}</div>
+            <div style="margin:8px 0;">
+              <span class="badge badge-sky">Metadata Dokumen Seed</span>
+              ${preview?.sizeKb ? `<span class="badge badge-muted">${preview.sizeKb} KB</span>` : ''}
+            </div>
+            <p style="font-size:12px;color:var(--text-secondary);line-height:1.55;">
+              Entri ini berasal dari data awal (seed) sehingga file fisiknya belum diunggah ke bucket Storage. Untuk pengajuan baru dari karyawan yang melampirkan PDF atau gambar (JPG/PNG), dokumen akan langsung tampil secara penuh di kotak pratinjau ini.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    this.#modal.open({
+      title: 'Pratinjau Lampiran Bukti & Dokumen SKD',
+      subtitle: `${row?.employee?.nama || '-'} (${row?.employee?.nip || '-'}) • ${Formatters.formatDate(preview?.tglMulai || row?.tgl_mulai)} (${preview?.durasiHari || row?.durasi_hari || 1} Hari)`,
+      wide: true,
+      bodyHtml: `
+        <div class="form-grid" style="gap:14px;">
+          <div class="card-elevated" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;">
+            <div>
+              <div style="font-size:12.5px;font-weight:700;">${Formatters.escapeHtml(preview?.fileName || row?.lampiran_nama || '-')}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">
+                Alasan: ${Formatters.escapeHtml(preview?.alasan || row?.alasan || '-')}
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              ${Formatters.kategoriBadge(preview?.kategori || row?.kategori)}
+              ${Formatters.statusBadge(row?.status || 'menunggu')}
+            </div>
+          </div>
+
+          ${viewerHtml}
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-secondary btn-sm" id="att-close-btn">× Tutup</button>
+              ${
+                preview?.available && preview?.url
+                  ? `<a class="btn-secondary btn-sm" href="${Formatters.escapeHtml(preview.url)}" target="_blank" rel="noopener noreferrer">↗ Buka di Tab Baru</a>`
+                  : ''
+              }
+            </div>
+            ${
+              isPending && row
+                ? `
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn-danger btn-sm" id="att-reject-btn">× Tolak Pengajuan</button>
+                <button type="button" class="btn-lime btn-sm" id="att-approve-btn">✓ Setujui Pengajuan</button>
+              </div>
+            `
+                : ''
+            }
+          </div>
+        </div>
+      `,
+      onMounted: (bodyEl, modal) => {
+        bodyEl.querySelector('#att-close-btn')?.addEventListener('click', () => modal.close());
+        bodyEl.querySelector('#att-approve-btn')?.addEventListener('click', () => {
+          modal.close();
+          this.#openDecisionModal(row, true);
+        });
+        bodyEl.querySelector('#att-reject-btn')?.addEventListener('click', () => {
+          modal.close();
+          this.#openDecisionModal(row, false);
+        });
+      }
     });
   }
 

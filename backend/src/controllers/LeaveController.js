@@ -38,7 +38,7 @@ export class LeaveController extends BaseController {
   });
 
   attachmentUrl = this.handle(async (req, res) => {
-    const url = await this.#leaveService.getAttachmentUrl(req.params.id, req.currentEmployeeRow);
-    return this.ok(res, { url });
+    const preview = await this.#leaveService.getAttachmentPreview(req.params.id, req.currentEmployeeRow);
+    return this.ok(res, preview);
   });
 }

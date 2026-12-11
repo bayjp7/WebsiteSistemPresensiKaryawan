@@ -148,7 +148,8 @@ export class Formatters {
   static downloadCsv(filename, headers, rows) {
     const escapeCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const lines = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))];
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    // Prepend UTF-8 BOM agar Microsoft Excel membaca karakter & pemisah kolom secara rapi
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

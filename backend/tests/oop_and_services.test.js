@@ -123,7 +123,7 @@ test('PBO Collection & Interface: RekapLaporan & Divisi Aggregation', () => {
     totalJam: 170
   });
   const excel = rekap.exportToExcel();
-  assert.equal(excel.rows.length, 1);
+  assert.equal(excel.rows.length, 2); // 1 baris karyawan + 1 baris ringkasan TOTAL/RATA-RATA
   assert.equal(rekap.exportToPDF().format, 'pdf');
 });
 
@@ -409,4 +409,50 @@ test('EmployeeService Buat Karyawan Baru Otomatis Tertaut ke Supabase Auth', asy
 
   assert.equal(res.auth_user_id, 'supa-new-user-uuid');
   assert.equal(createdRow.email, 'nadia@attendify.id');
+});
+
+test('RekapLaporan Payroll Excel + PDF Kop Resmi & LeaveService Attachment Preview', async () => {
+  const rekap = new RekapLaporan('2026-10', 22);
+  rekap.daftarkanDivisi(new Divisi({ kode: 'DIV-IT', nama: 'IT Development', kapasitasKursi: 15 }));
+  rekap.tambahBaris({ nip: '2510511157', nama: 'Kevin Pratama', divisi: 'IT', hadirHari: 21, terlambatKali: 0, izinHari: 1, totalJam: 168 });
+  rekap.tambahBaris({ nip: '2510511160', nama: 'Ayu Damayanti', divisi: 'MKT', hadirHari: 19, terlambatKali: 2, izinHari: 1, totalJam: 152 });
+
+  const excel = rekap.exportToExcel();
+  assert.equal(excel.headers.includes('Kategori Disiplin'), true);
+  assert.equal(excel.rows.length, 3); // 2 karyawan + 1 baris TOTAL/RATA-RATA
+  assert.equal(excel.rows[2][1], 'TOTAL / RATA-RATA');
+
+  const pdf = rekap.exportToPDF({
+    lokasi: 'Fakultas Ilmu Komputer UPNVJ',
+    printedByName: 'Sinta Maharani',
+    printedByNip: '2510511150'
+  });
+  assert.equal(pdf.kop.lokasi, 'Fakultas Ilmu Komputer UPNVJ');
+  assert.equal(pdf.penandatangan.nama, 'Sinta Maharani');
+  assert.equal(pdf.summary.jumlahKaryawan, 2);
+
+  const leaveSvc = new LeaveService(
+    {
+      async findById() {
+        return {
+          id: 'lv-1',
+          employee_id: 'emp-1',
+          kategori: 'sakit',
+          tgl_mulai: '2026-10-24',
+          tgl_selesai: '2026-10-25',
+          durasi_hari: 2,
+          alasan: 'Demam tinggi',
+          lampiran_nama: 'skd_kevin.pdf',
+          lampiran_url: 'https://example.com/skd_kevin.pdf',
+          lampiran_size_kb: 320
+        };
+      }
+    },
+    {},
+    {}
+  );
+  const preview = await leaveSvc.getAttachmentPreview('lv-1', { id: 'hrd-1', role: 'hrd' });
+  assert.equal(preview.available, true);
+  assert.equal(preview.previewType, 'pdf');
+  assert.equal(preview.fileName, 'skd_kevin.pdf');
 });

@@ -1,6 +1,7 @@
 import { RecapRepository } from '../repositories/RecapRepository.js';
 import { DivisionRepository } from '../repositories/DivisionRepository.js';
 import { LeaveRequestRepository } from '../repositories/LeaveRequestRepository.js';
+import { SystemConfigRepository } from '../repositories/SystemConfigRepository.js';
 import { Divisi } from '../models/Divisi.js';
 import { RekapLaporan } from '../models/RekapLaporan.js';
 
@@ -12,15 +13,18 @@ export class ReportService {
   #recapRepo;
   #divisionRepo;
   #leaveRepo;
+  #configRepo;
 
   constructor(
     recapRepo = new RecapRepository(),
     divisionRepo = new DivisionRepository(),
-    leaveRepo = new LeaveRequestRepository()
+    leaveRepo = new LeaveRequestRepository(),
+    configRepo = new SystemConfigRepository()
   ) {
     this.#recapRepo = recapRepo;
     this.#divisionRepo = divisionRepo;
     this.#leaveRepo = leaveRepo;
+    this.#configRepo = configRepo;
   }
 
   async #buildRekapLaporan({ periode = '2026-10', divisionKode = 'semua', hariKerjaEfektif = 22 } = {}) {
@@ -84,8 +88,18 @@ export class ReportService {
     return rekap.exportToExcel();
   }
 
-  async exportPDF(params) {
-    const rekap = await this.#buildRekapLaporan(params);
-    return rekap.exportToPDF();
+  async exportPDF(params, requesterRow = null) {
+    const [rekap, cfg] = await Promise.all([
+      this.#buildRekapLaporan(params),
+      this.#configRepo?.getSingleton ? this.#configRepo.getSingleton().catch(() => null) : Promise.resolve(null)
+    ]);
+
+    return rekap.exportToPDF({
+      lokasi: cfg?.nama_lokasi || 'Fakultas Ilmu Komputer UPNVJ',
+      alamat: cfg?.alamat_lengkap || 'Jl. RS. Fatmawati Raya, Pondok Labu, Jakarta Selatan 12450',
+      printedByName: requesterRow?.nama || 'HR Admin Lead',
+      printedByNip: requesterRow?.nip || '-',
+      printedByRole: requesterRow?.jabatan || 'HR Admin Lead'
+    });
   }
 }

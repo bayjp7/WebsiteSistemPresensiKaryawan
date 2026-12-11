@@ -1,20 +1,23 @@
 import { BaseComponent } from '../components/BaseComponent.js';
 import { DatePickerHelper } from '../components/DatePickerHelper.js';
+import { ReportDocumentBuilder } from '../components/ReportDocumentBuilder.js';
 import { Formatters } from '../core/Formatters.js';
 import { Toast } from '../components/Toast.js';
 
 /**
- * Layar 06 - Rekapitulasi & Ekspor Laporan Presensi (Figma 1:1).
+ * Layar 06 - Rekapitulasi & Ekspor Laporan Presensi (Figma 1:1 + PDF Berkop Resmi & Excel Payroll).
  */
 export class ReportsPage extends BaseComponent {
   #api;
+  #modal;
   #summary = { baris: [] };
   #divisions = [];
   #filters = { periode: '2026-10', divisionKode: 'semua', hariKerjaEfektif: 22, search: '' };
 
-  constructor(selector, { api }) {
+  constructor(selector, { api, modal }) {
     super(selector);
     this.#api = api;
+    this.#modal = modal;
   }
 
   async loadAndMount() {
@@ -225,8 +228,8 @@ export class ReportsPage extends BaseComponent {
             divisionKode: this.#filters.divisionKode,
             hariKerjaEfektif: String(this.#filters.hariKerjaEfektif)
           }).toString();
-          await this.#api.get(`/reports/export/pdf?${q}`);
-          window.print();
+          const res = await this.#api.get(`/reports/export/pdf?${q}`);
+          this.#openOfficialPdfPreviewModal(res.data);
         } catch (err) {
           Toast.error(err.message);
         }
@@ -248,6 +251,30 @@ export class ReportsPage extends BaseComponent {
       if (input) {
         input.focus();
         input.setSelectionRange(input.value.length, input.value.length);
+      }
+    });
+  }
+
+  #openOfficialPdfPreviewModal(pdfData) {
+    const previewHtml = ReportDocumentBuilder.buildBodyHtml(pdfData, this.#filters.divisionKode);
+    this.#modal?.open({
+      title: 'Pratinjau Laporan Resmi PDF (Siap Cetak A4)',
+      subtitle: `${pdfData.filename} • Kop Instansi FIK UPNVJ & Blok Pengesahan HRD`,
+      wide: true,
+      bodyHtml: `
+        <div class="form-grid" style="gap:16px;">
+          ${previewHtml}
+          <div class="modal-footer-center">
+            <button type="button" class="btn-secondary" id="pdf-close-btn">× Tutup</button>
+            <button type="button" class="btn-lime" id="pdf-print-now-btn">🖨 Cetak / Simpan sebagai PDF (A4)</button>
+          </div>
+        </div>
+      `,
+      onMounted: (bodyEl, modal) => {
+        bodyEl.querySelector('#pdf-close-btn')?.addEventListener('click', () => modal.close());
+        bodyEl.querySelector('#pdf-print-now-btn')?.addEventListener('click', () => {
+          ReportDocumentBuilder.printOfficialDocument(pdfData, this.#filters.divisionKode);
+        });
       }
     });
   }

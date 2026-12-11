@@ -9,16 +9,18 @@ export class Modal extends BaseComponent {
   #title = '';
   #subtitle = '';
   #bodyHtml = '';
+  #wide = false;
   #onMounted = null;
 
   constructor(selector = '#modal-root') {
     super(selector);
   }
 
-  open({ title, subtitle = '', bodyHtml, onMounted = null }) {
+  open({ title, subtitle = '', bodyHtml, wide = false, onMounted = null }) {
     this.#title = title;
     this.#subtitle = subtitle;
     this.#bodyHtml = bodyHtml;
+    this.#wide = Boolean(wide);
     this.#onMounted = onMounted;
     this.mount();
   }
@@ -32,7 +34,7 @@ export class Modal extends BaseComponent {
   render() {
     return `
       <div class="modal-backdrop" id="modal-backdrop">
-        <div class="modal-dialog" role="dialog" aria-modal="true">
+        <div class="modal-dialog ${this.#wide ? 'modal-wide' : ''}" role="dialog" aria-modal="true">
           <div class="card-header" style="align-items:flex-start;margin-bottom:18px;">
             <div>
               <h2 class="card-title" style="font-size:17px;font-weight:700;">${Formatters.escapeHtml(this.#title)}</h2>
