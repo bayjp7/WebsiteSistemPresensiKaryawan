@@ -236,10 +236,35 @@ export class EmployeesPage extends BaseComponent {
               </div>
               <div class="grid-2">
                 <div class="form-group"><span class="form-label">Role Akses</span><div class="form-control">${emp.role === 'hrd' ? 'HRD (Admin)' : 'Karyawan'}</div></div>
-                <div class="form-group"><span class="form-label">Status Akun</span><div class="form-control">${Formatters.statusBadge(emp.status_akun)}</div></div>
+                <div class="form-group"><span class="form-label">Status Akun & Supabase Auth</span><div class="form-control" style="display:flex;gap:6px;flex-wrap:wrap;">${Formatters.statusBadge(emp.status_akun)} <span class="badge ${emp.auth_user_id ? 'badge-lime' : 'badge-muted'}">${emp.auth_user_id ? '✓ Auth Terhubung' : 'Seed Lokal'}</span></div></div>
               </div>
+              <form id="hrd-reset-pw-form" class="card-elevated form-grid" style="gap:10px;">
+                <div style="font-size:12px;font-weight:700;color:var(--brand-primary-lime);">Reset Kata Sandi Karyawan (Supabase Auth)</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <input id="hrd-new-pw" type="password" class="form-control" minlength="6" placeholder="Kata sandi baru (min. 6 karakter)..." style="flex:1;min-width:180px;" required />
+                  <button type="submit" class="btn-secondary btn-sm" id="btn-hrd-reset-pw">🔒 Reset Sandi</button>
+                </div>
+              </form>
             </div>
-          `
+          `,
+          onMounted: (bodyEl, modal) => {
+            bodyEl.querySelector('#hrd-reset-pw-form')?.addEventListener('submit', async (ev) => {
+              ev.preventDefault();
+              const rBtn = bodyEl.querySelector('#btn-hrd-reset-pw');
+              rBtn.disabled = true;
+              try {
+                await this.#api.post(`/employees/${emp.id}/reset-password`, {
+                  newPassword: bodyEl.querySelector('#hrd-new-pw').value
+                });
+                Toast.success(`Kata sandi ${emp.nama} berhasil direset di Supabase Auth.`);
+                modal.close();
+                await this.loadAndMount();
+              } catch (err) {
+                Toast.error(err.message);
+                rBtn.disabled = false;
+              }
+            });
+          }
         });
       });
     });
@@ -299,9 +324,15 @@ export class EmployeesPage extends BaseComponent {
             </div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="m-email">Email Kantor Resmi</label>
-            <input id="m-email" type="email" class="form-control" value="${Formatters.escapeHtml(emp?.email || '')}" placeholder="nama@attendify.id" required />
+          <div class="grid-2" style="gap:12px;">
+            <div class="form-group">
+              <label class="form-label" for="m-email">Email Kantor Resmi</label>
+              <input id="m-email" type="email" class="form-control" value="${Formatters.escapeHtml(emp?.email || '')}" placeholder="nama@attendify.id" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="m-password">${isEdit ? 'Kata Sandi Baru (Opsional)' : 'Kata Sandi Awal (Supabase Auth)'}</label>
+              <input id="m-password" type="password" class="form-control" minlength="6" value="${isEdit ? '' : 'attendify123'}" placeholder="${isEdit ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter'}" ${isEdit ? '' : 'required'} />
+            </div>
           </div>
 
           <div class="grid-2" style="gap:12px;">
@@ -353,6 +384,7 @@ export class EmployeesPage extends BaseComponent {
 
         bodyEl.querySelector('#emp-modal-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
+          const rawPassword = bodyEl.querySelector('#m-password')?.value?.trim() || '';
           const payload = {
             nip: bodyEl.querySelector('#m-nip').value,
             nama: bodyEl.querySelector('#m-nama').value,
@@ -362,7 +394,8 @@ export class EmployeesPage extends BaseComponent {
             tipeIkatan: bodyEl.querySelector('#m-ikatan').value,
             role: bodyEl.querySelector('#m-role').value,
             kuotaCutiTahunan: Number(bodyEl.querySelector('#m-kuota').value),
-            statusAkun: bodyEl.querySelector('#m-status').value
+            statusAkun: bodyEl.querySelector('#m-status').value,
+            ...(rawPassword ? { password: rawPassword } : {})
           };
           try {
             if (isEdit) {

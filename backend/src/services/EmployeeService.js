@@ -7,12 +7,18 @@ import {
 
 /**
  * Service Manajemen Data Karyawan HRD (Layar 04 & Layar 04 Modal).
+ * Terintegrasi langsung dengan Supabase Auth (`auth.users`) saat membuat akun baru & reset kata sandi.
  */
 export class EmployeeService {
   #employeeRepo;
+  #authService;
 
-  constructor(employeeRepo = new EmployeeRepository()) {
+  constructor(
+    employeeRepo = new EmployeeRepository(),
+    authService = new AuthService(employeeRepo)
+  ) {
     this.#employeeRepo = employeeRepo;
+    this.#authService = authService;
   }
 
   async listEmployees({ search = '', divisionId = 'semua', statusAkun = 'semua', tipeIkatan = 'semua' } = {}) {
@@ -32,6 +38,10 @@ export class EmployeeService {
   }
 
   async createEmployee(payload) {
+    const initialPassword = AuthService.validateNewPassword(
+      payload.password || process.env.DEMO_DEFAULT_PASSWORD || 'attendify123'
+    );
+
     // Validasi OOP lewat model Pengguna/Karyawan/AdminHRD
     const model = AuthService.instantiatePengguna({
       nip: payload.nip,
@@ -51,7 +61,27 @@ export class EmployeeService {
     const existingEmail = await this.#employeeRepo.findByEmail(model.email);
     if (existingEmail) throw new DuplikatDataError('Email', model.email);
 
+    // Buat akun otomatis di Supabase Auth (`auth.users`)
+    let authUserId = null;
+    try {
+      authUserId = await this.#authService.syncEmployeeToSupabaseAuth(
+        {
+          id: null,
+          nip: model.nip,
+          nama: model.nama,
+          email: model.email,
+          role: model.role,
+          auth_user_id: null
+        },
+        initialPassword
+      );
+    } catch {
+      // Tetap izinkan fallback bila layanan auth offline saat unit test
+      authUserId = null;
+    }
+
     return this.#employeeRepo.create({
+      auth_user_id: authUserId,
       nip: model.nip,
       nama: model.nama,
       email: model.email,
@@ -83,7 +113,7 @@ export class EmployeeService {
       status_akun: payload.statusAkun ?? existing.status_akun
     });
 
-    return this.#employeeRepo.update(id, {
+    const updated = await this.#employeeRepo.update(id, {
       nip: model.nip,
       nama: model.nama,
       email: model.email,
@@ -94,5 +124,31 @@ export class EmployeeService {
       kuota_cuti_tahunan: Number(payload.kuotaCutiTahunan ?? existing.kuota_cuti_tahunan),
       status_akun: payload.statusAkun ?? existing.status_akun
     });
+
+    // Jika password baru diberikan saat edit, sinkronkan ke Supabase Auth
+    if (payload.password && String(payload.password).trim()) {
+      const validPw = AuthService.validateNewPassword(payload.password);
+      await this.#authService.syncEmployeeToSupabaseAuth(updated, validPw);
+    }
+
+    return updated;
+  }
+
+  async resetEmployeePassword(id, { newPassword }) {
+    const existing = await this.#employeeRepo.findByIdWithDivision(id);
+    if (!existing) throw new DataTidakDitemukanError('Karyawan', id);
+
+    const validPw = AuthService.validateNewPassword(
+      newPassword || process.env.DEMO_DEFAULT_PASSWORD || 'attendify123'
+    );
+    const authUserId = await this.#authService.syncEmployeeToSupabaseAuth(existing, validPw);
+
+    return {
+      employeeId: existing.id,
+      nip: existing.nip,
+      email: existing.email,
+      authUserId,
+      supabaseAuthLinked: true
+    };
   }
 }

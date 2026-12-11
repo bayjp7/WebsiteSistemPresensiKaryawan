@@ -8,6 +8,7 @@ import { Toast } from '../components/Toast.js';
 export class LoginPage extends BaseComponent {
   #api;
   #onLoginSuccess;
+  #onForgotPassword;
   #activePortal = 'karyawan';
   #showPassword = false;
   #portals = {
@@ -23,10 +24,11 @@ export class LoginPage extends BaseComponent {
     }
   };
 
-  constructor(selector, { api, onLoginSuccess }) {
+  constructor(selector, { api, onLoginSuccess, onForgotPassword = null }) {
     super(selector);
     this.#api = api;
     this.#onLoginSuccess = onLoginSuccess;
+    this.#onForgotPassword = onForgotPassword;
   }
 
   async loadAndMount() {
@@ -192,7 +194,11 @@ export class LoginPage extends BaseComponent {
     });
 
     this.container.querySelector('#forgot-pw-btn')?.addEventListener('click', () => {
-      Toast.warning('Untuk akun seed awal gunakan kata sandi "attendify123", atau hubungi Admin HRD.');
+      if (typeof this.#onForgotPassword === 'function') {
+        this.#onForgotPassword();
+      } else {
+        window.location.hash = '#/forgot-password';
+      }
     });
 
     const executeLogin = async (identifier, password) => {
@@ -200,14 +206,17 @@ export class LoginPage extends BaseComponent {
       submitBtn.disabled = true;
       const prevLabel = submitBtn.textContent;
       submitBtn.textContent = 'Memverifikasi...';
+      const rememberMe = Boolean(this.container.querySelector('#remember-session')?.checked ?? true);
 
       try {
         const res = await this.#api.post('/auth/login', {
           identifier: identifier.trim(),
-          password
+          password,
+          portal: this.#activePortal,
+          rememberMe
         });
-        this.#api.setToken(res.data.token);
-        this.#api.setUser(res.data.user);
+        this.#api.setToken(res.data.token, rememberMe);
+        this.#api.setUser(res.data.user, rememberMe);
         Toast.success(`Selamat datang, ${res.data.user.nama}!`);
         this.#onLoginSuccess(res.data.user);
       } catch (err) {

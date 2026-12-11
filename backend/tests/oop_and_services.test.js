@@ -12,12 +12,14 @@ import { Presensi } from '../src/models/Presensi.js';
 import { RekapLaporan } from '../src/models/RekapLaporan.js';
 import {
   AksesDitolakError,
+  AutentikasiGagalError,
   DiluarRadiusGeofenceError,
   KuotaCutiTidakCukupError,
   MockLocationTerdeteksiError,
   ValidasiInputError
 } from '../src/exceptions/AppError.js';
 import { AuthService } from '../src/services/AuthService.js';
+import { EmployeeService } from '../src/services/EmployeeService.js';
 import { AttendanceService } from '../src/services/AttendanceService.js';
 import { LeaveService } from '../src/services/LeaveService.js';
 import { AttendifyServer } from '../src/app.js';
@@ -258,4 +260,153 @@ test('HTTP API Server /api/health & Auth Guard 401/403', async () => {
   } finally {
     httpServer.close();
   }
+});
+
+test('AuthService Keamanan Sesi: Portal Role Guard & Logout Token Revocation', async () => {
+  const empRow = {
+    id: 'emp-guard-1',
+    nip: '2510511163',
+    nama: 'Rafiansyah S.',
+    email: 'rafiansyah@attendify.id',
+    role: 'karyawan',
+    status_akun: 'aktif',
+    kuota_cuti_tahunan: 12,
+    kuota_cuti_terpakai: 2
+  };
+  const mockRepo = {
+    async findByEmail() { return empRow; },
+    async findByNip() { return empRow; },
+    async findByIdWithDivision() { return empRow; }
+  };
+  const auth = new AuthService(mockRepo);
+
+  // Karyawan tidak boleh masuk dari portal Admin HRD
+  await assert.rejects(
+    () => auth.login('rafiansyah@attendify.id', 'attendify123', { portal: 'hrd' }),
+    AksesDitolakError
+  );
+
+  // Login normal di portal karyawan berhasil, lalu logout mencabut token
+  const { token } = await auth.login('rafiansyah@attendify.id', 'attendify123', { portal: 'karyawan', rememberMe: false });
+  const resolved = await auth.resolveTokenToUser(token);
+  assert.equal(resolved.pengguna.nip, '2510511163');
+
+  auth.logout(token);
+  await assert.rejects(() => auth.resolveTokenToUser(token), AutentikasiGagalError);
+});
+
+test('AuthService Supabase Auth: Forgot/Reset Password 15 Menit (Single-Use) & Change Password', async () => {
+  const empRow = {
+    id: 'emp-auth-1',
+    nip: '2510511199',
+    nama: 'Budi Santoso',
+    email: 'budi@attendify.id',
+    role: 'karyawan',
+    status_akun: 'aktif',
+    auth_user_id: null
+  };
+  let storedPassword = 'attendify123';
+
+  const mockRepo = {
+    async findByEmail() { return empRow; },
+    async findByNip() { return empRow; },
+    async findByIdWithDivision() { return empRow; },
+    async update(_id, patch) {
+      Object.assign(empRow, patch);
+      return empRow;
+    }
+  };
+
+  const mockSupabase = () => ({
+    admin: {
+      auth: {
+        admin: {
+          async createUser({ password }) {
+            storedPassword = password;
+            return { data: { user: { id: 'supa-uuid-001' } }, error: null };
+          },
+          async updateUserById(id, { password }) {
+            storedPassword = password;
+            return { data: { user: { id } }, error: null };
+          },
+          async listUsers() { return { data: { users: [] }, error: null }; },
+          async generateLink() { return { data: {}, error: null }; }
+        }
+      }
+    },
+    createAuthClient() {
+      return {
+        auth: {
+          async signInWithPassword({ password }) {
+            return password === storedPassword ? { data: {}, error: null } : { data: null, error: { message: 'Invalid' } };
+          }
+        }
+      };
+    }
+  });
+
+  const auth = new AuthService(mockRepo, mockSupabase);
+
+  // 1. Minta tautan pemulihan 15 menit
+  const reqRes = await auth.requestPasswordReset('2510511199');
+  assert.equal(reqRes.expiresInMinutes, 15);
+  assert.ok(reqRes.resetToken);
+
+  // 2. Reset password & sinkron otomatis ke Supabase Auth
+  const resetRes = await auth.resetPasswordWithToken({
+    resetToken: reqRes.resetToken,
+    newPassword: 'passwordBaru99',
+    confirmPassword: 'passwordBaru99'
+  });
+  assert.equal(resetRes.supabaseAuthLinked, true);
+  assert.equal(empRow.auth_user_id, 'supa-uuid-001');
+
+  // 3. Token reset tidak bisa dipakai dua kali (Single-Use)
+  await assert.rejects(
+    () => auth.resetPasswordWithToken({ resetToken: reqRes.resetToken, newPassword: 'lain123', confirmPassword: 'lain123' }),
+    AutentikasiGagalError
+  );
+
+  // 4. Ubah kata sandi dari profil dengan verifikasi password lama di Supabase Auth
+  await assert.rejects(
+    () => auth.changePassword(empRow, { currentPassword: 'salah', newPassword: 'baru2026', confirmPassword: 'baru2026' }),
+    AutentikasiGagalError
+  );
+  const cpRes = await auth.changePassword(empRow, {
+    currentPassword: 'passwordBaru99',
+    newPassword: 'baru2026',
+    confirmPassword: 'baru2026'
+  });
+  assert.equal(cpRes.updated, true);
+  assert.equal(storedPassword, 'baru2026');
+});
+
+test('EmployeeService Buat Karyawan Baru Otomatis Tertaut ke Supabase Auth', async () => {
+  let createdRow = null;
+  const mockRepo = {
+    async findByNip() { return null; },
+    async findByEmail() { return null; },
+    async create(row) {
+      createdRow = { id: 'emp-new-1', ...row };
+      return createdRow;
+    }
+  };
+  const mockAuth = {
+    async syncEmployeeToSupabaseAuth() {
+      return 'supa-new-user-uuid';
+    }
+  };
+
+  const service = new EmployeeService(mockRepo, mockAuth);
+  const res = await service.createEmployee({
+    nip: '2510511201',
+    nama: 'Nadia Putri',
+    email: 'nadia@attendify.id',
+    jabatan: 'QA Engineer',
+    role: 'karyawan',
+    password: 'rahasia123'
+  });
+
+  assert.equal(res.auth_user_id, 'supa-new-user-uuid');
+  assert.equal(createdRow.email, 'nadia@attendify.id');
 });

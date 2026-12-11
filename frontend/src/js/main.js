@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell.js';
 import { Modal } from './components/Modal.js';
 import { Toast } from './components/Toast.js';
 import { LoginPage } from './pages/LoginPage.js';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.js';
 import { EmployeeDashboardPage } from './pages/EmployeeDashboardPage.js';
 import { EmployeeHistoryPage } from './pages/EmployeeHistoryPage.js';
 import { LeaveRequestPage } from './pages/LeaveRequestPage.js';
@@ -71,12 +72,22 @@ export class AttendifyApp {
     const rawHash = window.location.hash.replace(/^#/, '') || '';
 
     if (!this.#user) {
+      if (rawHash === '/forgot-password') {
+        const forgotPage = new ForgotPasswordPage('#app', {
+          api: this.#api,
+          onBackToLogin: () => this.navigate('/login')
+        });
+        forgotPage.loadAndMount();
+        return;
+      }
+
       const loginPage = new LoginPage('#app', {
         api: this.#api,
         onLoginSuccess: (user) => {
           this.#user = user;
           this.navigate(this.#getDefaultRoute());
-        }
+        },
+        onForgotPassword: () => this.navigate('/forgot-password')
       });
       await loginPage.loadAndMount();
       return;
@@ -91,7 +102,12 @@ export class AttendifyApp {
     const [pageTitle, pageSubtitle] = AttendifyApp.ROUTE_META[route];
     const shell = new AppShell('#app', {
       onNavigate: (nextRoute) => this.navigate(nextRoute),
-      onLogout: () => {
+      onLogout: async () => {
+        try {
+          await this.#api.post('/auth/logout', {});
+        } catch {
+          // Tetap bersihkan sesi lokal jika server tidak merespons
+        }
         this.#api.clearSession();
         this.#user = null;
         Toast.success('Anda telah keluar dari sesi Attendify.');

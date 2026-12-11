@@ -8,10 +8,11 @@ export function createEmployeeRouter() {
 
   router.use(AuthMiddleware.authenticate());
 
-  // Karyawan boleh melihat daftar rekan minimal untuk memilih delegasi cuti (Layar 05)
+  // Karyawan boleh melihat daftar rekan minimal untuk memilih delegasi cuti
   router.get('/', ctrl.list);
   router.post('/', AuthMiddleware.requirePermission('hrd:karyawan:crud'), ctrl.create);
   router.put('/:id', AuthMiddleware.requirePermission('hrd:karyawan:crud'), ctrl.update);
+  router.post('/:id/reset-password', AuthMiddleware.requirePermission('hrd:karyawan:crud'), ctrl.resetPassword);
 
   return router;
 }

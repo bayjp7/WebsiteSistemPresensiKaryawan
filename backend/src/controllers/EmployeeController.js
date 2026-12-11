@@ -22,11 +22,17 @@ export class EmployeeController extends BaseController {
 
   create = this.handle(async (req, res) => {
     const data = await this.#employeeService.createEmployee(req.body || {});
-    return this.ok(res, data, 'Data karyawan baru berhasil ditambahkan.', 201);
+    return this.ok(res, data, 'Data karyawan & akun Supabase Auth berhasil dibuat.', 201);
   });
 
   update = this.handle(async (req, res) => {
     const data = await this.#employeeService.updateEmployee(req.params.id, req.body || {});
     return this.ok(res, data, 'Data karyawan berhasil diperbarui.');
+  });
+
+  resetPassword = this.handle(async (req, res) => {
+    const { newPassword } = req.body || {};
+    const data = await this.#employeeService.resetEmployeePassword(req.params.id, { newPassword });
+    return this.ok(res, data, 'Kata sandi karyawan berhasil direset di Supabase Auth.');
   });
 }

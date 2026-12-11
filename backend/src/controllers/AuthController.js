@@ -10,9 +10,16 @@ export class AuthController extends BaseController {
   }
 
   login = this.handle(async (req, res) => {
-    const { identifier, password } = req.body || {};
-    const result = await this.#authService.login(identifier, password);
+    const { identifier, password, portal = null, rememberMe = true } = req.body || {};
+    const result = await this.#authService.login(identifier, password, { portal, rememberMe });
     return this.ok(res, result, 'Login berhasil.');
+  });
+
+  logout = this.handle(async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const result = this.#authService.logout(token);
+    return this.ok(res, result, 'Sesi berhasil diakhiri.');
   });
 
   me = this.handle(async (req, res) => {
@@ -22,8 +29,35 @@ export class AuthController extends BaseController {
       division: row.division || null,
       kuotaCutiTahunan: row.kuota_cuti_tahunan,
       kuotaCutiTerpakai: row.kuota_cuti_terpakai,
-      statusAkun: row.status_akun
+      statusAkun: row.status_akun,
+      supabaseAuthLinked: Boolean(row.auth_user_id)
     });
+  });
+
+  changePassword = this.handle(async (req, res) => {
+    const { currentPassword, newPassword, confirmPassword } = req.body || {};
+    const result = await this.#authService.changePassword(req.currentEmployeeRow, {
+      currentPassword,
+      newPassword,
+      confirmPassword
+    });
+    return this.ok(res, result, 'Kata sandi akun berhasil diperbarui di Supabase Auth.');
+  });
+
+  forgotPassword = this.handle(async (req, res) => {
+    const { identifier } = req.body || {};
+    const result = await this.#authService.requestPasswordReset(identifier);
+    return this.ok(res, result, 'Tautan pemulihan kata sandi (berlaku 15 menit) telah dibuat.');
+  });
+
+  resetPassword = this.handle(async (req, res) => {
+    const { resetToken, newPassword, confirmPassword } = req.body || {};
+    const result = await this.#authService.resetPasswordWithToken({
+      resetToken,
+      newPassword,
+      confirmPassword
+    });
+    return this.ok(res, result, 'Kata sandi baru berhasil disimpan. Silakan login kembali.');
   });
 
   demoAccounts = this.handle(async (_req, res) => {

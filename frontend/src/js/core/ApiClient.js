@@ -26,26 +26,34 @@ export class ApiClient {
   }
 
   get token() {
-    return localStorage.getItem(this.#tokenKey);
+    return localStorage.getItem(this.#tokenKey) || sessionStorage.getItem(this.#tokenKey);
   }
 
-  setToken(token) {
-    if (token) localStorage.setItem(this.#tokenKey, token);
-    else localStorage.removeItem(this.#tokenKey);
+  setToken(token, remember = true) {
+    localStorage.removeItem(this.#tokenKey);
+    sessionStorage.removeItem(this.#tokenKey);
+    if (token) {
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem(this.#tokenKey, token);
+    }
   }
 
   get cachedUser() {
     try {
-      const raw = localStorage.getItem(this.#userKey);
+      const raw = localStorage.getItem(this.#userKey) || sessionStorage.getItem(this.#userKey);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
     }
   }
 
-  setUser(user) {
-    if (user) localStorage.setItem(this.#userKey, JSON.stringify(user));
-    else localStorage.removeItem(this.#userKey);
+  setUser(user, remember = true) {
+    localStorage.removeItem(this.#userKey);
+    sessionStorage.removeItem(this.#userKey);
+    if (user) {
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem(this.#userKey, JSON.stringify(user));
+    }
   }
 
   clearSession() {
@@ -78,7 +86,8 @@ export class ApiClient {
 
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 401 && endpoint !== '/auth/login') {
+      const authSkipClear = ['/auth/login', '/auth/forgot-password', '/auth/reset-password', '/auth/change-password'];
+      if (response.status === 401 && !authSkipClear.includes(endpoint)) {
         this.clearSession();
       }
       throw new ApiError(
