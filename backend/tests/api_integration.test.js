@@ -257,6 +257,16 @@ test('Integrasi HTTP API Server: Validasi Input 400, Route 404 & Guard 401 Selur
     assert.equal(notFound.status, 404);
     const nfJson = await notFound.json();
     assert.equal(nfJson.success, false);
+
+    // 4. Root endpoint & Security Headers produksi
+    const rootRes = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(rootRes.status, 200);
+    assert.equal(rootRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(rootRes.headers.get('x-frame-options'), 'SAMEORIGIN');
+
+    // 5. Validasi wildcard CORS origin untuk produksi (Vercel / Render)
+    assert.equal(AttendifyServer.isOriginAllowed('https://attendify-app.vercel.app', ['https://*.vercel.app']), true);
+    assert.equal(AttendifyServer.isOriginAllowed('https://evil.example.com', ['https://*.vercel.app']), false);
   } finally {
     httpServer.close();
   }

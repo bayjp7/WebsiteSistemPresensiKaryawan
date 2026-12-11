@@ -20,9 +20,16 @@ export class ApiClient {
   }
 
   static resolveBaseUrl() {
-    if (window.ATTENDIFY_API_URL) return window.ATTENDIFY_API_URL;
+    if (window.ATTENDIFY_API_URL && window.ATTENDIFY_API_URL.trim()) {
+      return window.ATTENDIFY_API_URL.trim().replace(/\/+$/, '');
+    }
     const host = window.location.hostname || 'localhost';
-    return `http://${host}:4000/api`;
+    const port = window.location.port;
+    const isLocalHost = host === 'localhost' || host === '127.0.0.1';
+    if (isLocalHost && port !== '4000') {
+      return `http://${host}:4000/api`;
+    }
+    return `${window.location.origin}/api`;
   }
 
   get token() {

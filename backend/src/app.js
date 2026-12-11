@@ -2,11 +2,16 @@ import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import { dirname, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
 dotenv.config({
-  path: resolve(dirname(fileURLToPath(import.meta.url)), '../.env')
+  path: resolve(__dirname, '../.env')
 });
+
 import { AppError } from './exceptions/AppError.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createAttendanceRouter } from './routes/attendanceRoutes.js';
@@ -17,7 +22,7 @@ import { createReportRouter } from './routes/reportRoutes.js';
 import { createConfigRouter } from './routes/configRoutes.js';
 
 /**
- * Server Express OOP Utama Attendify (Langkah 2 - REST API Fullstack).
+ * Server Express OOP Utama Attendify (Mendukung Local Dev & Production HTTPS Deploy).
  */
 export class AttendifyServer {
   #app;
@@ -35,24 +40,50 @@ export class AttendifyServer {
     return this.#app;
   }
 
+  static isOriginAllowed(origin, allowedOrigins) {
+    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      return true;
+    }
+    const altOrigin = origin.replace('127.0.0.1', 'localhost');
+    if (allowedOrigins.includes(altOrigin)) {
+      return true;
+    }
+    // Dukung pola wildcard subdomain (mis. https://*.vercel.app)
+    for (const pattern of allowedOrigins) {
+      if (pattern.includes('*')) {
+        const regex = new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+        if (regex.test(origin)) return true;
+      }
+    }
+    return false;
+  }
+
   #configureMiddlewares() {
-    const allowedOrigins = (process.env.FRONTEND_ORIGIN || '*')
+    const rawOrigins = process.env.FRONTEND_ORIGIN || '*';
+    const allowedOrigins = rawOrigins
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    this.#app.disable('x-powered-by');
+    this.#app.use((_req, res, next) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+      res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+      next();
+    });
 
     this.#app.use(
       cors({
         origin: (origin, callback) => {
-          if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+          if (AttendifyServer.isOriginAllowed(origin, allowedOrigins)) {
             return callback(null, true);
           }
-          // Izinkan localhost & 127.0.0.1 di port yang sama untuk kemudahan preview lokal
-          const altOrigin = origin.replace('127.0.0.1', 'localhost');
-          if (allowedOrigins.includes(altOrigin)) {
+          if (!isProduction) {
             return callback(null, true);
           }
-          return callback(null, true);
+          return callback(new Error(`Origin ${origin} tidak diizinkan oleh kebijakan CORS Attendify.`));
         }
       })
     );
@@ -64,7 +95,8 @@ export class AttendifyServer {
       res.json({
         success: true,
         service: 'Attendify Backend OOP API',
-        version: '2.4.0',
+        version: '2.5.0',
+        environment: process.env.NODE_ENV || 'development',
         status: 'online'
       });
     });
@@ -87,6 +119,25 @@ export class AttendifyServer {
         }
       });
     });
+
+    // Opsional Mode 1-Service Production: layani folder `frontend/` pada domain HTTPS yang sama
+    const serveFrontend = String(process.env.SERVE_FRONTEND || '').trim().toLowerCase() === 'true';
+    const frontendDir = resolve(__dirname, '../../frontend');
+    if (serveFrontend && existsSync(frontendDir)) {
+      this.#app.use(express.static(frontendDir));
+      this.#app.get('*', (_req, res) => {
+        res.sendFile(resolve(frontendDir, 'index.html'));
+      });
+    } else {
+      this.#app.get('/', (_req, res) => {
+        res.json({
+          success: true,
+          service: 'Attendify Backend OOP API',
+          health: '/api/health',
+          status: 'online'
+        });
+      });
+    }
   }
 
   #configureErrorHandling() {

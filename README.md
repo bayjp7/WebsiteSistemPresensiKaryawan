@@ -2,7 +2,7 @@
 
 Proyek **UAS Pemrograman Berorientasi Objek (PBO)** — Implementasi website presensi modern fullstack berbasis desain Figma **Attendify** (15 Layar interaktif, Design Tokens, & Pure OOP Architecture).
 
-* **Branch Aktif**: `test/integrasi-dan-dokumentasi` *(Melanjutkan dari `feat/laporan-pdf-dan-lampiran`)*
+* **Branch Aktif**: `chore/deploy-production` *(Melanjutkan dari `test/integrasi-dan-dokumentasi`)*
 * **Frontend**: HTML5, Vanilla CSS3 (Figma Design Tokens & Fluid CSS Layout), Vanilla JavaScript ES6+ Modules (OOP Component & Page Controller Architecture)
 * **Backend**: Node.js & Express (Pure JavaScript ES6+ OOP: Controller, Service, Repository, Domain Models, Custom Exceptions, Geofencing Formula)
 * **Database & BaaS**: Supabase PostgreSQL (DDL Relasional, Geofence Config, RLS, Grants, Trigger, View Rekap) & Supabase Auth
@@ -58,9 +58,12 @@ Sistem presensi mendukung 3 mode kerja yang dikontrol langsung oleh Admin HRD da
 ```text
 WebsiteSistemPresensiKaryawan/
 ├── README.md
+├── render.yaml                   # Blueprint deploy 1-Service HTTPS di Render (Frontend + Backend)
+├── vercel.json                   # Konfigurasi deploy statis Frontend di Vercel
 ├── docs/
 │   ├── CLASS_DIAGRAM.md          # Class Diagram, Tabel State/Behavior/Responsibility, 5 Prinsip SOLID & Pemetaan PBO
-│   └── PANDUAN_DEMO_UAS.md       # Skenario Demo Live UAS, Pembagian Presentasi 4 Anggota & Q&A Penguji
+│   ├── PANDUAN_DEMO_UAS.md       # Skenario Demo Live UAS, Pembagian Presentasi 4 Anggota & Q&A Penguji
+│   └── DEPLOY_GUIDE.md           # Panduan Deployment Online HTTPS (Render & Vercel + Supabase Cloud)
 ├── supabase/
 │   ├── 01_schema.sql             # DDL tabel relasional, index, view rekap, dan RLS
 │   ├── 02_seed.sql               # Seed data 5 divisi, akun Karyawan & HRD, log presensi & cuti
@@ -83,6 +86,7 @@ WebsiteSistemPresensiKaryawan/
 │       └── api_integration.test.js  # Integration test Division, Config, Report, Leave & seluruh HTTP API Guards
 └── frontend/
     ├── index.html                # Entry point Single Page Application (SPA)
+    ├── config.js                 # Konfigurasi URL API produksi (auto-detect lokal & HTTPS)
     ├── css/
     │   ├── tokens.css            # Variabel warna, tipografi, dan elevation dari Figma Design Tokens
     │   └── layout.css            # Layout shell Left_Dock, topbar, modal dialog, dan responsivitas
@@ -163,8 +167,8 @@ Peta alur pengerjaan cabang (branch) Git dari tahap awal hingga proyek **Attendi
 | **4** | `feat/peta-geofence-interaktif` | Menambahkan visualisasi peta interaktif (Leaflet / OpenStreetMap Dark Mode) yang menampilkan lingkaran radius kantor **Fakultas Ilmu Komputer UPNVJ**, titik GPS perangkat karyawan, multi-marker monitoring HRD, dan *Click-to-Pin* pengaturan geofence. | Selesai |
 | **5** | `feat/auth-supabase-akun` | Menghubungkan pembuatan karyawan baru langsung ke **Supabase Auth (`auth.users`)**, fitur **Lupa Kata Sandi (Layar 09) & Ubah Kata Sandi**, serta penyempurnaan keamanan sesi (Portal Role Guard & Logout Token Revocation). | Selesai |
 | **6** | `feat/laporan-pdf-dan-lampiran` | Penyempurnaan **Rekapitulasi & Ekspor** (pratinjau & cetak PDF A4 berkop resmi FIK UPNVJ + tanda tangan HRD, ekspor Excel/CSV siap payroll UTF-8 BOM) serta pratinjau dokumen SKD (PDF/gambar) langsung di modal HRD. | Selesai |
-| **7** | `test/integrasi-dan-dokumentasi` | Penambahan 18 automated unit & integration test (seluruh service & HTTP API guards), pemutakhiran `CLASS_DIAGRAM.md` (tabel State/Behavior/Responsibility & 5 prinsip SOLID), `README.md`, serta `PANDUAN_DEMO_UAS.md`. | **Selesai (Aktif)** |
-| **8** | `chore/deploy-production` | *(Opsional)* Setup deployment online (Frontend di Vercel/Netlify + Backend di Render/Railway + Supabase Cloud) jika aplikasi ingin diakses via tautan publik. | Mendatang |
+| **7** | `test/integrasi-dan-dokumentasi` | Penambahan 18 automated unit & integration test (seluruh service & HTTP API guards), pemutakhiran `CLASS_DIAGRAM.md` (tabel State/Behavior/Responsibility & 5 prinsip SOLID), `README.md`, serta `PANDUAN_DEMO_UAS.md`. | Selesai |
+| **8** | `chore/deploy-production` | Setup deployment produksi HTTPS (`render.yaml`, `vercel.json`, `backend/.env.example`, `frontend/config.js`, dukungan CORS wildcard, security headers, mode `SERVE_FRONTEND`, & `docs/DEPLOY_GUIDE.md`). | **Selesai (Aktif)** |
 | **Final** | `release/v1.0-final` *(Merge ke `main`)* | Menggabungkan seluruh branch yang telah diuji melalui **Pull Request (PR)** di GitHub ke branch `main` sebagai rilis final (`v1.0.0`). | Rencana Final |
 
 ---
@@ -185,7 +189,7 @@ Untuk menjaga kerapian riwayat *commit* dan kontribusi tugas UAS, pengerjaan fit
 #### Alur Kerja Pembuatan Branch di Perangkat:
 1. Sebelum mengerjakan fitur baru, pastikan berada di branch stabil terakhir lalu buat branch baru sesuai alokasi fitur:
    ```bash
-   git checkout test/integrasi-dan-dokumentasi
+   git checkout chore/deploy-production
    git checkout -b <nama-branch-fitur>
    ```
 2. Setelah fitur selesai dan diuji, commit perubahan dan push branch ke GitHub:
